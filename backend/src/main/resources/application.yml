@@ -54,3 +54,13 @@ server:
 jwt:
   secret: ${JWT_SECRET:campus-coders-secret-key-campus-coders-secret-key}
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+springdoc:
+  swagger-ui:
+    # 1. How to sort the controllers / tags:
+    # "alpha" = Alphabetical (A to Z)
+    tags-sorter: alpha
+    # 2. How to sort endpoints inside each controller:
+    # "alpha" = Alphabetical by URL path
+    # "method" = By HTTP Verb (DELETE -> GET -> HEAD -> OPTIONS -> PATCH -> POST -> PUT)
+    operations-sorter: alpha

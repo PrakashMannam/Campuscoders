@@ -30,7 +30,7 @@ public class SecurityConfig {
   private final JwtAuthenticationFilter authenticationFilter;
   private final CustomAuthenticationEntryPoint authenticationEntryPoint;
   private final CustomAccessDeniedHandler accessDeniedHandler;
-  
+
   @Value("${campuscoders.frontend-base-url:http://localhost:3000}")
   private String frontendUrl;
 
@@ -50,7 +50,8 @@ public class SecurityConfig {
     return new BCryptPasswordEncoder();
   }
 
-  // Allow React dev servers and configured frontend URL to call the Spring Boot API.
+  // Allow React dev servers and configured frontend URL to call the Spring Boot
+  // API.
   @Bean
   public CorsConfigurationSource corsConfigurationSource() {
     CorsConfiguration config = new CorsConfiguration();
@@ -77,7 +78,8 @@ public class SecurityConfig {
         // 1. Disable CSRF because REST APIs use token-based authentication via headers,
         // not browser session cookies.
         .csrf(csrf -> csrf.disable())
-        // Configure centralized error handling for authentication (401) and authorization (403)
+        // Configure centralized error handling for authentication (401) and
+        // authorization (403)
         .exceptionHandling(exceptions -> exceptions
             .authenticationEntryPoint(authenticationEntryPoint)
             .accessDeniedHandler(accessDeniedHandler))
@@ -93,7 +95,10 @@ public class SecurityConfig {
                 "/api/auth/verify-email",
                 "/api/auth/resend-verification",
                 "/api/auth/forgot-password",
-                "/api/auth/reset-password")
+                "/api/auth/reset-password",
+                "/v3/api-docs/**",
+                "/swagger-ui/**",
+                "/swagger-ui.html")
             .permitAll()
             .requestMatchers(HttpMethod.GET, "/api/learning-paths/**")
             .permitAll()

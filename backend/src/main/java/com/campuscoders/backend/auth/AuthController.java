@@ -13,10 +13,12 @@ import com.campuscoders.backend.auth.dto.ResendVerificationRequest;
 import com.campuscoders.backend.auth.dto.ResetPasswordRequest;
 import com.campuscoders.backend.auth.dto.VerifyEmailRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "1. Authentication", description = "Endpoints for user register, login, and verification")
 public class AuthController {
 
   private final AuthService authService;
