@@ -8,13 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -419,26 +418,23 @@ class AuthControllerIntegrationTest {
     // ──────────────────────────────────────────────
 
     @Test
-    void me_authenticatedUser_returns200() throws Exception {
+    void me_withoutContentType_returns200() throws Exception {
         CurrentUserResponse mockResponse = new CurrentUserResponse();
         mockResponse.setId(1L);
         mockResponse.setFullName("Prakash");
         mockResponse.setEmail("prakash@gmail.com");
         mockResponse.setRole(Role.STUDENT);
 
+        // Since we disabled filters, Authentication is injected manually
         when(authService.getCurrentUser("prakash@gmail.com")).thenReturn(mockResponse);
 
-        org.springframework.security.core.Authentication auth =
-            new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
-                "prakash@gmail.com", null, java.util.List.of());
-
         mockMvc.perform(get("/api/auth/me")
-                .principal(auth))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").value(1))
-            .andExpect(jsonPath("$.fullName").value("Prakash"))
-            .andExpect(jsonPath("$.email").value("prakash@gmail.com"))
-            .andExpect(jsonPath("$.role").value("STUDENT"));
+                .principal(() -> "prakash@gmail.com"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.fullName").value("Prakash"))
+                .andExpect(jsonPath("$.email").value("prakash@gmail.com"))
+                .andExpect(jsonPath("$.role").value("STUDENT"));
     }
 
     // ──────────────────────────────────────────────
@@ -466,17 +462,17 @@ class AuthControllerIntegrationTest {
     // ──────────────────────────────────────────────
 
     @Test
-    void register_noContentType_returns4xxOr5xx() throws Exception {
+    void register_noContentType_returns415() throws Exception {
         mockMvc.perform(post("/api/auth/register")
                 .content("not json"))
-                .andExpect(status().is5xxServerError());
+                .andExpect(status().isUnsupportedMediaType());
     }
 
     @Test
-    void login_malformedJson_returns4xxOr5xx() throws Exception {
+    void login_malformedJson_returns400() throws Exception {
         mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{malformed json"))
-                .andExpect(status().is5xxServerError());
+                .andExpect(status().isBadRequest());
     }
 }
