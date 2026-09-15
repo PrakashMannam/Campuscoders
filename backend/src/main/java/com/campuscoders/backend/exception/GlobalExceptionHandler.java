@@ -5,7 +5,9 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -41,6 +43,18 @@ public class GlobalExceptionHandler {
         }
         ErrorDetails errorDetails = new ErrorDetails("Validation failed", HttpStatus.BAD_REQUEST.value(), validationErrors);
         return new ResponseEntity<>(errorDetails, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorDetails> handleUnreadableMessage(HttpMessageNotReadableException ex) {
+        ErrorDetails errorDetails = new ErrorDetails("Invalid JSON format", HttpStatus.BAD_REQUEST.value());
+        return new ResponseEntity<>(errorDetails, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorDetails> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex) {
+        ErrorDetails errorDetails = new ErrorDetails("Content type not supported", HttpStatus.UNSUPPORTED_MEDIA_TYPE.value());
+        return new ResponseEntity<>(errorDetails, HttpStatus.UNSUPPORTED_MEDIA_TYPE);
     }
 
     // Catch-all safety fallback for unexpected runtime errors, preventing raw stack traces from leaking to the client.
