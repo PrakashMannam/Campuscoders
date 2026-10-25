@@ -31,6 +31,14 @@ spring:
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      # Keep the pool small for the low-concurrency service, but retain one ready
+      # connection after startup so the first authenticated request does not need
+      # to create an entire default-sized pool.
+      minimum-idle: 1
+      maximum-pool-size: 5
+      connection-timeout: 10000
+      validation-timeout: 3000
   jpa:
     hibernate:
       ddl-auto: validate

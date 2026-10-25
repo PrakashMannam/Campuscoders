@@ -96,6 +96,7 @@ public class SecurityConfig {
                 "/api/auth/resend-verification",
                 "/api/auth/forgot-password",
                 "/api/auth/reset-password",
+                "/api/health",
                 "/v3/api-docs/**",
                 "/swagger-ui/**",
                 "/swagger-ui.html")

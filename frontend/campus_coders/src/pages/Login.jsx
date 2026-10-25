@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiMail, FiLock, FiEye, FiEyeOff, FiLogIn } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import AuthShell from '../components/AuthShell';
+import api from '../api/client';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -12,6 +13,15 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // Start waking a sleeping API while the visitor enters their credentials.
+    // This never authenticates anyone and a failed probe is intentionally ignored:
+    // the actual POST still reports the real login result.
+    const controller = new AbortController();
+    api.get('/health', { signal: controller.signal, timeout: 90000 }).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

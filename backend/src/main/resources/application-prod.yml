@@ -13,6 +13,13 @@ spring:
     # Never dump SQL in production — it floods logs and leaks data patterns.
     show-sql: false
 
+campuscoders:
+  catalog:
+    # The catalog is already stored in the production database after its first
+    # deployment. Do not re-read and query every catalog entry on each cold boot.
+    # Set CATALOG_SEED=true only when intentionally seeding a fresh database.
+    seed: ${CATALOG_SEED:false}
+
 # In production, JWT_SECRET MUST be set as an environment variable.
 # No fallback — the app will fail to start if it's missing,
 # which is the correct behavior (fail-fast, don't run insecure).

@@ -125,13 +125,13 @@ public class AuthService {
     }
 
     if (!Boolean.TRUE.equals(user.getEmailVerified()) && emailVerificationMailService.isConfigured()) {
-      boolean mailSent = issueAndSendVerificationCode(user);
-      if (mailSent) {
-        throw new ResponseStatusException(
-            HttpStatus.FORBIDDEN,
-            "Please verify your email before signing in. Check your inbox for the code.");
-      }
-      // SMTP unavailable — account was auto-verified; continue to token issuance.
+      // A verification code is issued during registration (and explicitly on a
+      // resend request). Do not wait for a third-party email call on the login
+      // request: it adds avoidable latency and can invalidate a code the user is
+      // already entering. Authentication remains blocked until verification.
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN,
+          "Please verify your email before signing in. Use the code sent when you registered, or request a new one.");
     }
 
     return buildAuthResponse(user);

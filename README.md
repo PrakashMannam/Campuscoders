@@ -100,3 +100,13 @@ Not in scope: in-app judge, OAuth, campus-only email lock, XP/leaderboard as ide
 
 - Set a strong `JWT_SECRET`, production `DB_*`, SMTP, and hosted `FRONTEND_URL` / `REACT_APP_API_URL`.
 - Prefer managed MySQL; do not commit secrets or `.env` files.
+
+### Login latency and sleeping hosts
+
+The login page sends a harmless `GET /api/health` request as soon as it opens. This starts a sleeping backend while the visitor enters their credentials; it does not log anyone in, access the database, or bypass authentication. The actual login remains `POST /api/auth/login`, with the normal database lookup, BCrypt password verification, email-verification check, and signed JWT issuance.
+
+For a warm service, login should only include the network round trip, one indexed user lookup, BCrypt verification, and JWT creation. Email/OTP delivery is not on the verified-login path. Unverified users are directed to the verification page; sending a replacement code happens only when they explicitly request it, so a slow email provider cannot delay a login attempt or invalidate an in-progress code.
+
+A free-tier service that sleeps still cannot guarantee an instant first response: it must allocate a container, start Java/Spring, run Flyway/JPA initialization, and connect to MySQL. The production profile now avoids rerunning the catalog bootstrap on every restart (`CATALOG_SEED=false` by default); set `CATALOG_SEED=true` only for a deliberate first seed of a new database. The connection pool is capped at five connections and keeps one ready connection after boot.
+
+For consistently fast first logins, use an always-on paid instance or move the API to hosting that does not sleep. A keep-alive may help only if it is allowed by the provider's current terms; it is not a reliable or supported substitute for always-on hosting.

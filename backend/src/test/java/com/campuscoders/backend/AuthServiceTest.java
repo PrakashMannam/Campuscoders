@@ -182,10 +182,10 @@ class AuthServiceTest {
     when(userRepository.findByEmail("prakash@gmail.com")).thenReturn(Optional.of(user));
     when(passwordEncoder.matches("secret123", "encoded-secret")).thenReturn(true);
     when(emailVerificationMailService.isConfigured()).thenReturn(true);
-    when(emailVerificationCodeService.issueRawCode(user)).thenReturn("654321");
 
     assertThrows(ResponseStatusException.class, () -> authService.login(request));
-    verify(emailVerificationMailService).sendVerificationCode("prakash@gmail.com", "654321");
+    verify(emailVerificationMailService, never()).sendVerificationCode(anyString(), anyString());
+    verify(emailVerificationCodeService, never()).issueRawCode(any(User.class));
   }
 
   @Test
