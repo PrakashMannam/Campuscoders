@@ -3,30 +3,6 @@
 -- checks the way a MySQL dump with versioned comments does).
 
 SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 0;
-
-DROP TABLE IF EXISTS `user_learning_resources`;
-DROP TABLE IF EXISTS `user_bookmarked_topics`;
-DROP TABLE IF EXISTS `user_bookmarked_resources`;
-DROP TABLE IF EXISTS `user_bookmarked_paths`;
-DROP TABLE IF EXISTS `password_reset_tokens`;
-DROP TABLE IF EXISTS `notifications`;
-DROP TABLE IF EXISTS `email_verification_codes`;
-DROP TABLE IF EXISTS `discussion_votes`;
-DROP TABLE IF EXISTS `discussion_replies`;
-DROP TABLE IF EXISTS `discussion_posts`;
-DROP TABLE IF EXISTS `announcements`;
-DROP TABLE IF EXISTS `learning_resources`;
-DROP TABLE IF EXISTS `topics`;
-DROP TABLE IF EXISTS `daily_challenges`;
-DROP TABLE IF EXISTS `discussion_categories`;
-DROP TABLE IF EXISTS `learning_paths`;
-DROP TABLE IF EXISTS `coding_problems`;
-DROP TABLE IF EXISTS `campus_events`;
-DROP TABLE IF EXISTS `users`;
-
-SET FOREIGN_KEY_CHECKS = 1;
-
 -- Independent tables
 
 CREATE TABLE `users` (

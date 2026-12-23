@@ -12,6 +12,12 @@ spring:
       ddl-auto: validate
     # Never dump SQL in production — it floods logs and leaks data patterns.
     show-sql: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    out-of-order: false
+  
 
 campuscoders:
   catalog:
