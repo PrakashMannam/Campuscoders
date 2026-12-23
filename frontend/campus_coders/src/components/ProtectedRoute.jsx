@@ -6,7 +6,12 @@ import { useAuth } from '../context/AuthContext';
  * @param {string} requiredRole - 'student' | 'admin' | undefined (any logged-in user)
  */
 function ProtectedRoute({ children, requiredRole }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    // Wait for /auth/me hydration before redirecting.
+    return null;
+  }
 
   if (!user) {
     // Not logged in → go to login
