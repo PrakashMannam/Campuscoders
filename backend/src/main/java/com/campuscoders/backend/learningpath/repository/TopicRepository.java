@@ -16,5 +16,7 @@ public interface TopicRepository extends JpaRepository<Topic, Long> {
 
   Optional<Topic> findBySlug(String slug);
 
+  Optional<Topic> findBySlugAndActiveTrue(String slug);
+
   boolean existsBySlug(String slug);
 }

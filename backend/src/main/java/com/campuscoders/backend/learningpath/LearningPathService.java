@@ -74,6 +74,9 @@ public class LearningPathService {
       userBookmarkedPathRepository.delete(existingBookmark.get());
       return new BookmarkToggleResponse(false);
     } else {
+      if (!Boolean.TRUE.equals(path.getActive())) {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Learning path not found");
+      }
       UserBookmarkedPath newBookmark = new UserBookmarkedPath();
       newBookmark.setUser(user);
       newBookmark.setLearningPath(path);
@@ -155,7 +158,7 @@ public class LearningPathService {
 
   @Transactional(readOnly = true)
   public LearningPathResponse getLearningPathBySlug(String slug) {
-    LearningPath learningPath = findLearningPathBySlug(slug);
+    LearningPath learningPath = findActiveLearningPathBySlug(slug);
 
     return toResponse(learningPath);
   }
@@ -212,7 +215,7 @@ public class LearningPathService {
   // of Resources.
   @Transactional(readOnly = true)
   public LearningPathDetailsResponse getLearningPathDetailsBySlug(String slug) {
-    LearningPath learningPath = findLearningPathBySlug(slug);
+    LearningPath learningPath = findActiveLearningPathBySlug(slug);
 
     List<TopicDetails> topics = topicRepository
         .findByLearningPathIdAndActiveTrueOrderBySortOrderAsc(learningPath.getId())
@@ -234,8 +237,8 @@ public class LearningPathService {
         topics);
   }
 
-  private LearningPath findLearningPathBySlug(String slug) {
-    return learningPathRepository.findBySlug(slug)
+  private LearningPath findActiveLearningPathBySlug(String slug) {
+    return learningPathRepository.findBySlugAndActiveTrue(slug)
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.NOT_FOUND,
             "Learning path not found"));

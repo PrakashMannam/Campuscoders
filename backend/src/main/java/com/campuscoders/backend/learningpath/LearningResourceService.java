@@ -53,6 +53,11 @@ public class LearningResourceService {
       userBookmarkedResourceRepository.delete(existingBookmark.get());
       return new BookmarkToggleResponse(false);
     } else {
+      if (!Boolean.TRUE.equals(resource.getActive())
+          || !Boolean.TRUE.equals(resource.getTopic().getActive())
+          || !Boolean.TRUE.equals(resource.getTopic().getLearningPath().getActive())) {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Resource not found");
+      }
       UserBookmarkedResource newBookmark = new UserBookmarkedResource();
       newBookmark.setUser(user);
       newBookmark.setResource(resource);
@@ -106,10 +111,13 @@ public class LearningResourceService {
   // Topic lookup by slug: Fetches active resources ordered by custom sort_order for structured lesson flows.
   @Transactional(readOnly = true)
   public List<LearningResourceResponse> getActiveResourcesByTopicSlug(String topicSlug) {
-    Topic topic = topicRepository.findBySlug(topicSlug)
+    Topic topic = topicRepository.findBySlugAndActiveTrue(topicSlug)
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.NOT_FOUND,
             "Topic not found"));
+    if (!Boolean.TRUE.equals(topic.getLearningPath().getActive())) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Topic not found");
+    }
 
     return learningResourceRepository.findByTopicIdAndActiveTrueOrderBySortOrderAsc(topic.getId())
         .stream()
