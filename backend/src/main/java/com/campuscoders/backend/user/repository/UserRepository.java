@@ -1,5 +1,6 @@
 package com.campuscoders.backend.user.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -18,6 +19,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
   // Used during registration to reject duplicate accounts quickly.
   boolean existsByEmail(String email);
+
+  List<User> findByEnabledTrueAndEmailVerifiedTrue();
 
   // Database-side user filtering and search for admin endpoints
   @Query("SELECT u FROM User u " +

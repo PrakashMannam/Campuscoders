@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -24,6 +25,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
       @Param("recipientId") Long recipientId,
       @Param("readStatus") Boolean readStatus,
       Pageable pageable);
+
+  @Modifying(clearAutomatically = true)
+  @Query("UPDATE Notification n SET n.readStatus = true WHERE n.recipient.id = :recipientId AND n.readStatus = false")
+  int markAllAsReadForUser(@Param("recipientId") Long recipientId);
 
   long countByRecipientIdAndReadStatusFalse(Long recipientId);
 }
