@@ -69,7 +69,8 @@ public class AuthService {
   }
 
   /**
-   * Not class-transactional: user must be committed before OTP insert (REQUIRES_NEW),
+   * Not class-transactional: user must be committed before OTP insert
+   * (REQUIRES_NEW),
    * or MySQL deadlocks on the users FK (lock wait timeout).
    */
   public AuthResponse register(RegisterRequest registerRequest) {
@@ -94,9 +95,10 @@ public class AuthService {
 
     if (mailReady) {
       boolean mailSent = issueAndSendVerificationCode(savedUser);
-      if (!mailSent && Boolean.TRUE.equals(savedUser.getEmailVerified())) {
-        // SMTP unavailable — account was auto-verified as a fallback.
-        return buildAuthResponse(savedUser);
+      if (!mailSent) {
+        throw new ResponseStatusException(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "Account created, but we couldn't send the verification email right now. Please try resending in a moment.");
       }
       AuthResponse pending = new AuthResponse();
       pending.setEmail(savedUser.getEmail());
@@ -117,11 +119,16 @@ public class AuthService {
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.UNAUTHORIZED,
             "Invalid email or password"));
-
     if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
       throw new ResponseStatusException(
           HttpStatus.UNAUTHORIZED,
           "Invalid email or password");
+    }
+
+    if (!Boolean.TRUE.equals(user.getEnabled())) {
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN,
+          "Your account has been disabled by the admin.");
     }
 
     if (!Boolean.TRUE.equals(user.getEmailVerified()) && emailVerificationMailService.isConfigured()) {
@@ -197,7 +204,12 @@ public class AuthService {
       return new MessageResponse("Email delivery is not configured locally. Your account was marked verified.");
     }
 
-    issueAndSendVerificationCode(user);
+    boolean sent = issueAndSendVerificationCode(user);
+    if (!sent) {
+      throw new ResponseStatusException(
+          HttpStatus.SERVICE_UNAVAILABLE,
+          "Could not send verification email right now. Please try again shortly.");
+    }
     return new MessageResponse(ok);
   }
 
@@ -221,7 +233,8 @@ public class AuthService {
     User user = userRepository.findByEmail(normalizeEmail(request.email())).orElse(null);
 
     if (user == null) {
-      return new MessageResponse("If an account exists for this email, password reset instructions have been generated.");
+      return new MessageResponse(
+          "If an account exists for this email, password reset instructions have been generated.");
     }
 
     passwordResetTokenRepository.findByUserIdAndUsedFalse(user.getId())
@@ -270,17 +283,16 @@ public class AuthService {
     return new MessageResponse("Password reset successful");
   }
 
-  /** @return true if the email was sent; false if delivery failed and the account was auto-verified */
+  /**
+   * @return true if the email was sent; false if delivery failed (account stays unverified).
+   */
   private boolean issueAndSendVerificationCode(User user) {
     String rawCode = emailVerificationCodeService.issueRawCode(user);
     try {
       emailVerificationMailService.sendVerificationCode(user.getEmail(), rawCode);
       return true;
     } catch (IllegalStateException ex) {
-      // SMTP often blocked on Railway Hobby — fall back so signup still works.
-      log.warn("Verification email failed for {}: {}. Auto-verifying account.", user.getEmail(), ex.getMessage());
-      user.setEmailVerified(true);
-      userRepository.save(user);
+      log.error("Verification email failed for {}: {}", user.getEmail(), ex.getMessage());
       return false;
     }
   }

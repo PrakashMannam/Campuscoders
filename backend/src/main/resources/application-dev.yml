@@ -1,0 +1,21 @@
+# ──────────────────────────────────────────────────────────────
+# Local development profile overrides.
+# Activated locally via backend/.env (SPRING_PROFILES_ACTIVE=dev).
+# ──────────────────────────────────────────────────────────────
+
+spring:
+  jpa:
+    show-sql: true
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 0
+
+campuscoders:
+  catalog:
+    seed: ${CATALOG_SEED:true}
+
+# Local-only fallback so dev starts cleanly even without a custom JWT_SECRET.
+# Never used in production (application.yml defaults to prod and requires JWT_SECRET).
+jwt:
+  secret: ${JWT_SECRET:campus-coders-secret-key-campus-coders-secret-key}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
