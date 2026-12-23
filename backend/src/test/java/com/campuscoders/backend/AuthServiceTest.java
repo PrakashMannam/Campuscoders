@@ -1,7 +1,6 @@
 package com.campuscoders.backend;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,6 +37,7 @@ import com.campuscoders.backend.auth.emailverification.EmailVerificationMailServ
 import com.campuscoders.backend.auth.passwordreset.PasswordResetMailService;
 import com.campuscoders.backend.auth.passwordreset.PasswordResetToken;
 import com.campuscoders.backend.auth.passwordreset.PasswordResetTokenRepository;
+import com.campuscoders.backend.auth.passwordreset.PasswordResetTokenService;
 import com.campuscoders.backend.security.JwtService;
 import com.campuscoders.backend.user.Role;
 import com.campuscoders.backend.user.User;
@@ -57,6 +57,9 @@ class AuthServiceTest {
 
   @Mock
   private PasswordResetTokenRepository passwordResetTokenRepository;
+
+  @Mock
+  private PasswordResetTokenService passwordResetTokenService;
 
   @Mock
   private PasswordResetMailService passwordResetMailService;
@@ -227,17 +230,14 @@ class AuthServiceTest {
     user.setId(1L);
     user.setEmail("prakash@gmail.com");
 
-    PasswordResetToken oldToken = new PasswordResetToken();
-    oldToken.setUsed(false);
-
     when(userRepository.findByEmail("prakash@gmail.com")).thenReturn(Optional.of(user));
-    when(passwordResetTokenRepository.findByUserIdAndUsedFalse(1L)).thenReturn(List.of(oldToken));
+    when(passwordResetTokenService.issueResetToken(user)).thenReturn("raw-reset-token");
 
     MessageResponse res = authService.forgotPassword(req);
 
     assertNotNull(res);
-    verify(passwordResetTokenRepository).save(any(PasswordResetToken.class));
-    verify(passwordResetMailService).sendResetLink(eq("prakash@gmail.com"), anyString());
+    verify(passwordResetTokenService).issueResetToken(user);
+    verify(passwordResetMailService).sendResetLink("prakash@gmail.com", "raw-reset-token");
   }
 
   @Test
@@ -247,24 +247,26 @@ class AuthServiceTest {
 
     authService.forgotPassword(req);
 
+    verify(passwordResetTokenService, never()).issueResetToken(any(User.class));
     verify(passwordResetMailService, never()).sendResetLink(anyString(), anyString());
   }
 
   @Test
   void resetPassword_validToken_shouldUpdatePassword() {
     ResetPasswordRequest req = new ResetPasswordRequest("valid-token", "newSecret123");
+    String hashed = PasswordResetTokenService.hashToken("valid-token");
 
     User user = new User();
     user.setId(1L);
     user.setPassword("old-pass");
 
     PasswordResetToken token = new PasswordResetToken();
-    token.setToken("valid-token");
+    token.setToken(hashed);
     token.setUser(user);
     token.setUsed(false);
     token.setExpiresAt(Instant.now().plusSeconds(900));
 
-    when(passwordResetTokenRepository.findByToken("valid-token")).thenReturn(Optional.of(token));
+    when(passwordResetTokenRepository.findByToken(hashed)).thenReturn(Optional.of(token));
     when(passwordEncoder.encode("newSecret123")).thenReturn("encoded-new-pass");
 
     MessageResponse res = authService.resetPassword(req);
@@ -277,13 +279,14 @@ class AuthServiceTest {
   @Test
   void resetPassword_expiredToken_shouldThrowException() {
     ResetPasswordRequest req = new ResetPasswordRequest("expired-token", "newSecret123");
+    String hashed = PasswordResetTokenService.hashToken("expired-token");
 
     PasswordResetToken token = new PasswordResetToken();
-    token.setToken("expired-token");
+    token.setToken(hashed);
     token.setUsed(false);
     token.setExpiresAt(Instant.now().minusSeconds(100));
 
-    when(passwordResetTokenRepository.findByToken("expired-token")).thenReturn(Optional.of(token));
+    when(passwordResetTokenRepository.findByToken(hashed)).thenReturn(Optional.of(token));
 
     assertThrows(ResponseStatusException.class, () -> authService.resetPassword(req));
   }

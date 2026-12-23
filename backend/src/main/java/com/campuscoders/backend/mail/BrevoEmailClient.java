@@ -1,5 +1,6 @@
 package com.campuscoders.backend.mail;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -9,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
@@ -34,7 +36,12 @@ public class BrevoEmailClient {
       @Value("${campuscoders.mail.from:}") String from) {
     this.apiKey = apiKey == null ? "" : apiKey.trim();
     this.fromRaw = from == null ? "" : from.trim();
-    this.restClient = RestClient.create();
+    SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+    factory.setConnectTimeout(Duration.ofSeconds(5));
+    factory.setReadTimeout(Duration.ofSeconds(10));
+    this.restClient = RestClient.builder()
+        .requestFactory(factory)
+        .build();
   }
 
   public boolean isConfigured() {

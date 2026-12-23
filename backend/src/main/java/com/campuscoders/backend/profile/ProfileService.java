@@ -42,13 +42,11 @@ public class ProfileService {
     return toResponse(user);
   }
 
-  @Transactional(readOnly = true)
   public LeetCodeCalendarResponse getLeetCodeCalendar(String email, Integer year) {
     User user = findUserByEmail(email);
     return leetCodeCalendarService.forProfileUrl(user.getLeetcodeUrl(), year);
   }
 
-  @Transactional(readOnly = true)
   public LeetCodeCalendarResponse getGitHubCalendar(String email, Integer year) {
     User user = findUserByEmail(email);
     return gitHubCalendarService.forProfileUrl(user.getGithubUrl(), year);
