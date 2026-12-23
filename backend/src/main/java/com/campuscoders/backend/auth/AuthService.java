@@ -95,9 +95,10 @@ public class AuthService {
 
     if (mailReady) {
       boolean mailSent = issueAndSendVerificationCode(savedUser);
-      if (!mailSent && Boolean.TRUE.equals(savedUser.getEmailVerified())) {
-        // SMTP unavailable — account was auto-verified as a fallback.
-        return buildAuthResponse(savedUser);
+      if (!mailSent) {
+        throw new ResponseStatusException(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "Account created, but we couldn't send the verification email right now. Please try resending in a moment.");
       }
       AuthResponse pending = new AuthResponse();
       pending.setEmail(savedUser.getEmail());
@@ -203,7 +204,12 @@ public class AuthService {
       return new MessageResponse("Email delivery is not configured locally. Your account was marked verified.");
     }
 
-    issueAndSendVerificationCode(user);
+    boolean sent = issueAndSendVerificationCode(user);
+    if (!sent) {
+      throw new ResponseStatusException(
+          HttpStatus.SERVICE_UNAVAILABLE,
+          "Could not send verification email right now. Please try again shortly.");
+    }
     return new MessageResponse(ok);
   }
 
@@ -278,8 +284,7 @@ public class AuthService {
   }
 
   /**
-   * @return true if the email was sent; false if delivery failed and the account
-   *         was auto-verified
+   * @return true if the email was sent; false if delivery failed (account stays unverified).
    */
   private boolean issueAndSendVerificationCode(User user) {
     String rawCode = emailVerificationCodeService.issueRawCode(user);
@@ -287,10 +292,7 @@ public class AuthService {
       emailVerificationMailService.sendVerificationCode(user.getEmail(), rawCode);
       return true;
     } catch (IllegalStateException ex) {
-      // SMTP often blocked on Railway Hobby — fall back so signup still works.
-      log.warn("Verification email failed for {}: {}. Auto-verifying account.", user.getEmail(), ex.getMessage());
-      user.setEmailVerified(true);
-      userRepository.save(user);
+      log.error("Verification email failed for {}: {}", user.getEmail(), ex.getMessage());
       return false;
     }
   }
