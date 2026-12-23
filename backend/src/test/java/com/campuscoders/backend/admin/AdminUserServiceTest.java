@@ -77,14 +77,28 @@ class AdminUserServiceTest {
   void updateUserRole_validRole_shouldUpdateRole() {
     User user = new User();
     user.setId(2L);
+    user.setEmail("student@campus.com");
     user.setRole(Role.STUDENT);
 
     when(userRepository.findById(2L)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenReturn(user);
 
-    AdminUserResponse response = adminUserService.updateUserRole(2L, Role.ADMIN);
+    AdminUserResponse response = adminUserService.updateUserRole(2L, Role.ADMIN, "admin@campus.com");
 
     assertNotNull(response);
     assertEquals(Role.ADMIN, response.role());
+  }
+
+  @Test
+  void updateUserRole_selfDemotion_shouldThrowCustomException() {
+    User adminUser = new User();
+    adminUser.setId(1L);
+    adminUser.setEmail("admin@campus.com");
+    adminUser.setRole(Role.ADMIN);
+
+    when(userRepository.findById(1L)).thenReturn(Optional.of(adminUser));
+
+    assertThrows(CustomException.class,
+        () -> adminUserService.updateUserRole(1L, Role.STUDENT, "admin@campus.com"));
   }
 }

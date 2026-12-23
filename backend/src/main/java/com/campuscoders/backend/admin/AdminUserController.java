@@ -66,8 +66,9 @@ public class AdminUserController {
   // Updates a user's security role (e.g. STUDENT -> ADMIN or ADMIN -> STUDENT).
   @PatchMapping("/{userId}/role")
   public AdminUserResponse updateUserRole(
+      Authentication authentication,
       @PathVariable Long userId,
       @Valid @RequestBody UpdateUserRoleRequest request) {
-    return adminUserService.updateUserRole(userId, request.role());
+    return adminUserService.updateUserRole(userId, request.role(), authentication.getName());
   }
 }
