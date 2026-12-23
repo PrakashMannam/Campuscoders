@@ -16,9 +16,12 @@ import com.campuscoders.backend.discussion.DiscussionService;
 import com.campuscoders.backend.discussion.dto.DiscussionPostResponse;
 import com.campuscoders.backend.discussion.dto.DiscussionReplyResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/admin/discussions")
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin - Discussions", description = "Admin moderation for discussion posts and replies")
 public class AdminDiscussionController {
 
   private final DiscussionService discussionService;

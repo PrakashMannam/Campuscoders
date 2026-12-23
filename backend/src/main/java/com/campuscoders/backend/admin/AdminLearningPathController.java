@@ -22,12 +22,14 @@ import com.campuscoders.backend.learningpath.dto.CreateLearningPathRequest;
 import com.campuscoders.backend.learningpath.dto.LearningPathResponse;
 import com.campuscoders.backend.learningpath.dto.UpdateLearningPathRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin/learning-paths")
 // Class-level authorization guard: Ensures all endpoints in this controller require ROLE_ADMIN authority.
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin - Learning Paths", description = "Admin management for learning paths")
 public class AdminLearningPathController {
 
   private final AdminLearningResourceService adminLearningResourceService;

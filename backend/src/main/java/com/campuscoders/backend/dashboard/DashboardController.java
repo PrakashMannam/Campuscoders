@@ -7,8 +7,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.campuscoders.backend.dashboard.dto.DashboardSummaryResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/dashboard")
+@Tag(name = "Dashboard", description = "Student dashboard summary")
 public class DashboardController {
 
   private final DashboardService dashboardService;

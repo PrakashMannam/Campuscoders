@@ -21,11 +21,13 @@ import com.campuscoders.backend.learningpath.dto.CreateLearningResourceRequest;
 import com.campuscoders.backend.learningpath.dto.LearningResourceResponse;
 import com.campuscoders.backend.learningpath.dto.UpdateLearningResourceRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin/resources")
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin - Learning Resources", description = "Admin management for learning resources")
 public class AdminLearningResourceController {
 
   private final AdminLearningResourceService adminLearningResourceService;

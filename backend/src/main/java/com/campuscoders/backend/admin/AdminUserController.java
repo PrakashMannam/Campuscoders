@@ -18,11 +18,13 @@ import com.campuscoders.backend.admin.dto.UpdateUserRoleRequest;
 import com.campuscoders.backend.common.dto.PageResponse;
 import com.campuscoders.backend.user.Role;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin/users")
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin - Users", description = "Admin user management and role updates")
 public class AdminUserController {
 
   private final AdminUserService adminUserService;

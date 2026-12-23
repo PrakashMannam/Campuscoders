@@ -20,10 +20,12 @@ import com.campuscoders.backend.learningpath.dto.LearningPathDetailsResponse;
 import com.campuscoders.backend.learningpath.dto.LearningPathResponse;
 import com.campuscoders.backend.learningpath.dto.TopicResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/learning-paths")
+@Tag(name = "Learning Paths", description = "Browse learning paths and toggle bookmarks")
 public class LearningPathController {
 
   private final LearningPathService learningPathService;

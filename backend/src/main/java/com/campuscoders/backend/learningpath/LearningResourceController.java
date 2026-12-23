@@ -18,10 +18,12 @@ import com.campuscoders.backend.learningpath.dto.CreateLearningResourceRequest;
 import com.campuscoders.backend.learningpath.dto.LearningResourceResponse;
 import com.campuscoders.backend.learningpath.dto.UpdateLearningResourceRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/resources")
+@Tag(name = "Learning Resources", description = "Browse learning resources and toggle bookmarks")
 public class LearningResourceController {
 
   private final LearningResourceService learningResourceService;

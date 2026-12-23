@@ -14,10 +14,12 @@ import com.campuscoders.backend.learningpath.dto.CreateTopicRequest;
 import com.campuscoders.backend.learningpath.dto.LearningResourceResponse;
 import com.campuscoders.backend.learningpath.dto.TopicResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/topics")
+@Tag(name = "Topics", description = "Browse learning topics and toggle bookmarks")
 public class TopicController {
 
   private final TopicService topicService;

@@ -19,9 +19,11 @@ import com.campuscoders.backend.common.dto.PageResponse;
 import com.campuscoders.backend.notification.dto.CreateNotificationRequest;
 import com.campuscoders.backend.notification.dto.NotificationResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
+@Tag(name = "Notifications", description = "User notifications and admin broadcast")
 public class NotificationController {
 
   private final NotificationService notificationService;

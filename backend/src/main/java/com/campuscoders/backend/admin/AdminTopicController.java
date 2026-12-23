@@ -22,11 +22,13 @@ import com.campuscoders.backend.learningpath.dto.CreateTopicRequest;
 import com.campuscoders.backend.learningpath.dto.TopicResponse;
 import com.campuscoders.backend.learningpath.dto.UpdateTopicRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin/topics")
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin - Topics", description = "Admin management for learning topics")
 public class AdminTopicController {
 
   private final AdminLearningResourceService adminLearningResourceService;

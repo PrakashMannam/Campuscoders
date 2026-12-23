@@ -14,11 +14,13 @@ import com.campuscoders.backend.event.dto.CampusEventResponse;
 import com.campuscoders.backend.event.dto.CreateCampusEventRequest;
 import com.campuscoders.backend.event.dto.UpdateCampusEventRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin/events")
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin - Events", description = "Admin management for campus events")
 public class AdminCampusEventController {
 
   private final CampusEventService campusEventService;

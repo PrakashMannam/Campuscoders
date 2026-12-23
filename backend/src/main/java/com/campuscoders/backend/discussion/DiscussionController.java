@@ -27,10 +27,12 @@ import com.campuscoders.backend.discussion.dto.DiscussionPostResponse;
 import com.campuscoders.backend.discussion.dto.DiscussionReplyResponse;
 import com.campuscoders.backend.discussion.dto.UpdateDiscussionPostRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api")
+@Tag(name = "Discussions", description = "Community posts, replies, votes, categories, and tags")
 public class DiscussionController {
 
   private final DiscussionService discussionService;

@@ -18,9 +18,11 @@ import com.campuscoders.backend.announcement.dto.CreateAnnouncementRequest;
 import com.campuscoders.backend.announcement.dto.UpdateAnnouncementRequest;
 import com.campuscoders.backend.common.dto.PageResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
+@Tag(name = "Announcements", description = "Platform announcements for students and admins")
 public class AnnouncementController {
 
   private final AnnouncementService announcementService;
