@@ -116,9 +116,13 @@ public class DailyChallengeService {
     CodingProblem problem = codingProblemRepository.findById(req.codingProblemId())
         .orElseThrow(() -> new CustomException("Coding problem not found", HttpStatus.NOT_FOUND));
 
+    if (!Boolean.TRUE.equals(problem.getActive())) {
+      throw new CustomException("Cannot schedule an inactive coding problem", HttpStatus.BAD_REQUEST);
+    }
+
     if (dailyChallengeRepository.existsByChallengeDateAndActiveTrue(req.challengeDate())) {
       throw new CustomException("An active daily challenge already exists for date " + req.challengeDate(),
-          HttpStatus.BAD_REQUEST);
+          HttpStatus.CONFLICT);
     }
 
     DailyChallenge challenge = new DailyChallenge();
@@ -155,6 +159,16 @@ public class DailyChallengeService {
     CodingProblem problem = codingProblemRepository.findById(req.codingProblemId())
         .orElseThrow(() -> new CustomException("Coding problem not found", HttpStatus.NOT_FOUND));
 
+    if (!Boolean.TRUE.equals(problem.getActive())) {
+      throw new CustomException("Cannot schedule an inactive coding problem", HttpStatus.BAD_REQUEST);
+    }
+
+    if (Boolean.TRUE.equals(req.active())
+        && dailyChallengeRepository.existsByChallengeDateAndActiveTrueAndIdNot(req.challengeDate(), challengeId)) {
+      throw new CustomException("An active daily challenge already exists for date " + req.challengeDate(),
+          HttpStatus.CONFLICT);
+    }
+
     challenge.setCodingProblem(problem);
     challenge.setChallengeDate(req.challengeDate());
     challenge.setXpReward(0);
@@ -175,6 +189,19 @@ public class DailyChallengeService {
   public DailyChallengeResponse activateDailyChallenge(Long challengeId) {
     DailyChallenge challenge = dailyChallengeRepository.findById(challengeId)
         .orElseThrow(() -> new CustomException("Daily challenge not found", HttpStatus.NOT_FOUND));
+
+    if (!Boolean.TRUE.equals(challenge.getCodingProblem().getActive())) {
+      throw new CustomException("Cannot activate a daily challenge referencing an inactive coding problem",
+          HttpStatus.BAD_REQUEST);
+    }
+
+    if (dailyChallengeRepository.existsByChallengeDateAndActiveTrueAndIdNot(
+        challenge.getChallengeDate(), challengeId)) {
+      throw new CustomException(
+          "An active daily challenge already exists for date " + challenge.getChallengeDate(),
+          HttpStatus.CONFLICT);
+    }
+
     challenge.setActive(true);
     return toDailyChallengeResponse(dailyChallengeRepository.save(challenge));
   }
