@@ -13,6 +13,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import com.campuscoders.backend.user.User;
 import com.campuscoders.backend.user.repository.UserRepository;
 
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -53,16 +54,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     String token = authHeader.substring(7);
 
     try {
-      String email = jwtService.extractEmail(token);
+      Claims claims = jwtService.parseClaims(token);
+      String email = claims.getSubject();
 
       // 3️⃣ If token contains a subject and SecurityContext isn't authenticated yet for this thread:
       if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
         User user = userRepository.findByEmail(email).orElse(null);
 
-        // 4️⃣ Verify signature and expiration; if valid, populate Spring Security's SecurityContext.
-        // Also verify the user is enabled (not deactivated)
-        if (user != null && user.getEnabled() && jwtService.validateToken(token, user)) {
-          UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+        // 4️⃣ Verify user is enabled and token matches user (no duplicate DB lookup or re-parse).
+        if (user != null && Boolean.TRUE.equals(user.getEnabled()) && jwtService.isValidForUser(claims, user)) {
+          UserDetails userDetails = new CustomUserDetails(user);
 
           UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
               userDetails,

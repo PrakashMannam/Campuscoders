@@ -45,35 +45,34 @@ public class JwtService {
         .compact();
   }
 
-  // Parses JWT payload to extract user email subject stored during login.
-  public String extractEmail(String token) {
-    String email = extractAllClaims(token).getSubject();
-
-    if (email == null) {
+  // Parses and verifies JWT once so callers can inspect subject and expiration without re-verifying.
+  public Claims parseClaims(String token) {
+    Claims claims = extractAllClaims(token);
+    if (claims.getSubject() == null) {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token subject");
     }
+    if (claims.getExpiration() == null) {
+      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token expiration");
+    }
+    return claims;
+  }
 
-    return email;
+  public boolean isValidForUser(Claims claims, User user) {
+    Date expiration = claims.getExpiration();
+    return claims.getSubject() != null
+        && expiration != null
+        && claims.getSubject().equals(user.getEmail())
+        && !expiration.before(new Date());
+  }
+
+  // Parses JWT payload to extract user email subject stored during login.
+  public String extractEmail(String token) {
+    return parseClaims(token).getSubject();
   }
 
   // Validation: Verifies that token email matches target user and token expiration timestamp is in the future.
   public boolean validateToken(String token, User user) {
-    String email = extractEmail(token);
-    return email.equals(user.getEmail()) && !isTokenExpired(token);
-  }
-
-  private boolean isTokenExpired(String token) {
-    return extractExpiration(token).before(new Date());
-  }
-
-  private Date extractExpiration(String token) {
-    Date expiration = extractAllClaims(token).getExpiration();
-
-    if (expiration == null) {
-      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid token expiration");
-    }
-
-    return expiration;
+    return isValidForUser(parseClaims(token), user);
   }
 
   // Parses cryptographic signature using secret key; throws JwtException if token has been tampered with.
