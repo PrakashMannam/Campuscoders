@@ -1,6 +1,7 @@
 package com.campuscoders.backend.learningprogress;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -142,14 +143,29 @@ public class UserLearningResourceService {
     User user = userRepo.findByEmail(userEmail)
         .orElseThrow(() -> new CustomException("User not found", HttpStatus.NOT_FOUND));
 
-    return ulrRepo.findDistinctLearningPathIdsByUserId(user.getId()).stream()
-        .map(pathId -> learningPathRepository.findById(pathId).orElse(null))
-        .filter(path -> path != null && Boolean.TRUE.equals(path.getActive()))
+    List<Long> pathIds = ulrRepo.findDistinctLearningPathIdsByUserId(user.getId());
+    if (pathIds.isEmpty()) {
+      return List.of();
+    }
+
+    List<LearningPath> activePaths = learningPathRepository.findAllById(pathIds).stream()
+        .filter(path -> Boolean.TRUE.equals(path.getActive()))
+        .toList();
+    if (activePaths.isEmpty()) {
+      return List.of();
+    }
+
+    List<Long> activePathIds = activePaths.stream().map(LearningPath::getId).toList();
+    Map<Long, Long> totalsByPath = lrRepo.countActiveByLearningPathIds(activePathIds).stream()
+        .collect(Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
+    Map<Long, Long> completedByPath = ulrRepo
+        .countActiveCompletedByUserIdAndLearningPathIds(user.getId(), activePathIds).stream()
+        .collect(Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
+
+    return activePaths.stream()
         .map(path -> {
-          long totalResources = lrRepo.countByTopicLearningPathIdAndActiveTrue(path.getId());
-          long completedResources = ulrRepo
-              .countByUserIdAndResourceTopicLearningPathIdAndResourceActiveTrueAndResourceTopicActiveTrue(
-                  user.getId(), path.getId());
+          long totalResources = totalsByPath.getOrDefault(path.getId(), 0L);
+          long completedResources = completedByPath.getOrDefault(path.getId(), 0L);
           double percentage = calculatePercentage(completedResources, totalResources);
           return new InProgressLearningPathResponse(
               path.getId(),

@@ -2,7 +2,9 @@ package com.campuscoders.backend.learningpath;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -217,10 +219,21 @@ public class LearningPathService {
   public LearningPathDetailsResponse getLearningPathDetailsBySlug(String slug) {
     LearningPath learningPath = findActiveLearningPathBySlug(slug);
 
-    List<TopicDetails> topics = topicRepository
-        .findByLearningPathIdAndActiveTrueOrderBySortOrderAsc(learningPath.getId())
-        .stream()
-        .map(this::toTopicDetails)
+    List<Topic> activeTopics = topicRepository
+        .findByLearningPathIdAndActiveTrueOrderBySortOrderAsc(learningPath.getId());
+
+    Map<Long, List<ResourceDetails>> resourcesByTopic = activeTopics.isEmpty()
+        ? Map.of()
+        : learningResourceRepository
+            .findByTopicIdInAndActiveTrueOrderBySortOrderAsc(
+                activeTopics.stream().map(Topic::getId).toList())
+            .stream()
+            .collect(Collectors.groupingBy(
+                resource -> resource.getTopic().getId(),
+                Collectors.mapping(this::toResourceDetails, Collectors.toList())));
+
+    List<TopicDetails> topics = activeTopics.stream()
+        .map(topic -> toTopicDetails(topic, resourcesByTopic.getOrDefault(topic.getId(), List.of())))
         .toList();
 
     return new LearningPathDetailsResponse(
@@ -251,13 +264,7 @@ public class LearningPathService {
             "Learning path not found"));
   }
 
-  private TopicDetails toTopicDetails(Topic topic) {
-    List<ResourceDetails> resources = learningResourceRepository
-        .findByTopicIdAndActiveTrueOrderBySortOrderAsc(topic.getId())
-        .stream()
-        .map(this::toResourceDetails)
-        .toList();
-
+  private TopicDetails toTopicDetails(Topic topic, List<ResourceDetails> resources) {
     return new TopicDetails(
         topic.getId(),
         topic.getTitle(),

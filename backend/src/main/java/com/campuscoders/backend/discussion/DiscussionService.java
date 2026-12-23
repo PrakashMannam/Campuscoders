@@ -1,6 +1,7 @@
 package com.campuscoders.backend.discussion;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -176,10 +177,7 @@ public class DiscussionService {
 
     Page<DiscussionPost> postsPage = postRepository.findActiveDiscussions(
         categorySlug, featuredFlag, search, unansweredFlag, pageable);
-    List<DiscussionPostResponse> mapped = postsPage.getContent().stream()
-        .map(post -> toPostResponse(post, userEmail))
-        .toList();
-    return PageResponse.from(postsPage, mapped);
+    return mapPostsPage(postsPage, userEmail);
   }
 
   // Fetches detailed thread view including author details and active replies.
@@ -474,10 +472,7 @@ public class DiscussionService {
       Pageable pageable) {
     Page<DiscussionPost> postsPage = postRepository.findAdminDiscussions(
         categorySlug, featured, active, search, pageable);
-    List<DiscussionPostResponse> mapped = postsPage.getContent().stream()
-        .map(post -> toPostResponse(post, null))
-        .toList();
-    return PageResponse.from(postsPage, mapped);
+    return mapPostsPage(postsPage, null);
   }
 
   @Transactional
@@ -617,6 +612,35 @@ public class DiscussionService {
         category.getUpdatedAt());
   }
 
+  private PageResponse<DiscussionPostResponse> mapPostsPage(Page<DiscussionPost> postsPage, String userEmail) {
+    List<DiscussionPost> posts = postsPage.getContent();
+    if (posts.isEmpty()) {
+      return PageResponse.from(postsPage, List.of());
+    }
+
+    List<Long> postIds = posts.stream().map(DiscussionPost::getId).toList();
+    Map<Long, Long> replyCounts = replyRepository.countActiveByPostIds(postIds).stream()
+        .collect(Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
+
+    Map<Long, Integer> userVotes = Collections.emptyMap();
+    if (userEmail != null) {
+      Optional<User> currentUser = userRepository.findByEmail(userEmail);
+      if (currentUser.isPresent()) {
+        userVotes = voteRepository.findByUserIdAndPostIdIn(currentUser.get().getId(), postIds).stream()
+            .collect(Collectors.toMap(vote -> vote.getPost().getId(), DiscussionVote::getVoteValue, (a, b) -> b));
+      }
+    }
+
+    final Map<Long, Integer> votesLookup = userVotes;
+    List<DiscussionPostResponse> mapped = posts.stream()
+        .map(post -> toPostResponse(
+            post,
+            replyCounts.getOrDefault(post.getId(), 0L),
+            votesLookup.getOrDefault(post.getId(), 0)))
+        .toList();
+    return PageResponse.from(postsPage, mapped);
+  }
+
   private DiscussionPostResponse toPostResponse(DiscussionPost post, String userEmail) {
     long repliesCount = replyRepository.countByPostIdAndActiveTrue(post.getId());
 
@@ -628,8 +652,12 @@ public class DiscussionService {
       });
     }
 
+    return toPostResponse(post, repliesCount, userVote[0]);
+  }
+
+  private DiscussionPostResponse toPostResponse(DiscussionPost post, long repliesCount, int userVote) {
     String preview = post.getContent();
-    if (preview.length() > 150) {
+    if (preview != null && preview.length() > 150) {
       preview = preview.substring(0, 150) + "...";
     }
 
@@ -649,7 +677,7 @@ public class DiscussionService {
         post.getClosed(),
         post.getActive(),
         post.getVoteScore(),
-        userVote[0],
+        userVote,
         repliesCount,
         post.getCreatedAt(),
         post.getUpdatedAt());

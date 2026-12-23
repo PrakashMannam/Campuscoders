@@ -139,7 +139,7 @@ public class TopicService {
   // numerical sort order, then alphabetically.
   @Transactional(readOnly = true)
   public List<TopicResponse> getTopicsForAdmin(Long learningPathId, Boolean active) {
-    return topicRepository.findAll()
+    return topicRepository.findAllWithLearningPath()
         .stream()
         .filter(topic -> learningPathId == null || topic.getLearningPath().getId().equals(learningPathId))
         .filter(topic -> active == null || topic.getActive().equals(active))
