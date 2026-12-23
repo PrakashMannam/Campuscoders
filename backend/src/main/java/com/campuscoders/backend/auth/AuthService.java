@@ -69,7 +69,8 @@ public class AuthService {
   }
 
   /**
-   * Not class-transactional: user must be committed before OTP insert (REQUIRES_NEW),
+   * Not class-transactional: user must be committed before OTP insert
+   * (REQUIRES_NEW),
    * or MySQL deadlocks on the users FK (lock wait timeout).
    */
   public AuthResponse register(RegisterRequest registerRequest) {
@@ -117,11 +118,16 @@ public class AuthService {
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.UNAUTHORIZED,
             "Invalid email or password"));
-
     if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
       throw new ResponseStatusException(
           HttpStatus.UNAUTHORIZED,
           "Invalid email or password");
+    }
+
+    if (!Boolean.TRUE.equals(user.getEnabled())) {
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN,
+          "Your account has been disabled by the admin.");
     }
 
     if (!Boolean.TRUE.equals(user.getEmailVerified()) && emailVerificationMailService.isConfigured()) {
@@ -221,7 +227,8 @@ public class AuthService {
     User user = userRepository.findByEmail(normalizeEmail(request.email())).orElse(null);
 
     if (user == null) {
-      return new MessageResponse("If an account exists for this email, password reset instructions have been generated.");
+      return new MessageResponse(
+          "If an account exists for this email, password reset instructions have been generated.");
     }
 
     passwordResetTokenRepository.findByUserIdAndUsedFalse(user.getId())
@@ -270,7 +277,10 @@ public class AuthService {
     return new MessageResponse("Password reset successful");
   }
 
-  /** @return true if the email was sent; false if delivery failed and the account was auto-verified */
+  /**
+   * @return true if the email was sent; false if delivery failed and the account
+   *         was auto-verified
+   */
   private boolean issueAndSendVerificationCode(User user) {
     String rawCode = emailVerificationCodeService.issueRawCode(user);
     try {
