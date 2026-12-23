@@ -93,4 +93,74 @@ class DiscussionServiceTest {
 
     assertThrows(CustomException.class, () -> discussionService.createPost("student@campus.com", req));
   }
+
+  @Test
+  void deleteReply_alreadyInactive_doesNotDecrementRepliesCount() {
+    User author = new User();
+    author.setId(1L);
+    author.setEmail("student@campus.com");
+
+    DiscussionPost post = new DiscussionPost();
+    post.setId(10L);
+    post.setRepliesCount(2);
+
+    DiscussionReply reply = new DiscussionReply();
+    reply.setId(20L);
+    reply.setAuthor(author);
+    reply.setPost(post);
+    reply.setActive(false);
+
+    when(userRepository.findByEmail("student@campus.com")).thenReturn(Optional.of(author));
+    when(replyRepository.findById(20L)).thenReturn(Optional.of(reply));
+
+    discussionService.deleteReply("student@campus.com", 20L);
+
+    assertEquals(2, post.getRepliesCount());
+  }
+
+  @Test
+  void deactivateReply_activeReply_decrementsRepliesCount() {
+    User author = new User();
+    author.setId(1L);
+
+    DiscussionPost post = new DiscussionPost();
+    post.setId(10L);
+    post.setRepliesCount(2);
+
+    DiscussionReply reply = new DiscussionReply();
+    reply.setId(21L);
+    reply.setAuthor(author);
+    reply.setPost(post);
+    reply.setActive(true);
+
+    when(replyRepository.findById(21L)).thenReturn(Optional.of(reply));
+    when(replyRepository.save(reply)).thenReturn(reply);
+
+    discussionService.deactivateReply(21L);
+
+    assertEquals(1, post.getRepliesCount());
+  }
+
+  @Test
+  void activateReply_inactiveReply_incrementsRepliesCount() {
+    User author = new User();
+    author.setId(1L);
+
+    DiscussionPost post = new DiscussionPost();
+    post.setId(10L);
+    post.setRepliesCount(1);
+
+    DiscussionReply reply = new DiscussionReply();
+    reply.setId(22L);
+    reply.setAuthor(author);
+    reply.setPost(post);
+    reply.setActive(false);
+
+    when(replyRepository.findById(22L)).thenReturn(Optional.of(reply));
+    when(replyRepository.save(reply)).thenReturn(reply);
+
+    discussionService.activateReply(22L);
+
+    assertEquals(2, post.getRepliesCount());
+  }
 }

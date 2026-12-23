@@ -15,6 +15,8 @@ public interface DiscussionPostRepository extends JpaRepository<DiscussionPost, 
 
   List<DiscussionPost> findByActiveTrueOrderByCreatedAtDesc();
 
+  Page<DiscussionPost> findByActiveTrue(Pageable pageable);
+
   Optional<DiscussionPost> findByIdAndActiveTrue(Long id);
 
   List<DiscussionPost> findAllByOrderByCreatedAtDesc();

@@ -2,6 +2,7 @@ package com.campuscoders.backend.discussion;
 
 import java.util.*;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -226,6 +227,10 @@ public class DiscussionService {
     User currentUser = getUserByEmail(userEmail);
     DiscussionPost post = getPostById(postId);
 
+    if (!Boolean.TRUE.equals(post.getActive())) {
+      throw new CustomException("Discussion post not found", HttpStatus.NOT_FOUND);
+    }
+
     verifyAuthorOrAdmin(post.getAuthor(), currentUser);
 
     DiscussionCategory category = getCategoryById(req.categoryId());
@@ -290,6 +295,10 @@ public class DiscussionService {
     User currentUser = getUserByEmail(userEmail);
     DiscussionPost post = getPostById(postId);
 
+    if (!Boolean.TRUE.equals(post.getActive())) {
+      throw new CustomException("Discussion post not found", HttpStatus.NOT_FOUND);
+    }
+
     verifyAuthorOrAdmin(post.getAuthor(), currentUser);
 
     post.setClosed(true);
@@ -301,6 +310,10 @@ public class DiscussionService {
   public DiscussionPostResponse reopenPost(String userEmail, Long postId) {
     User currentUser = getUserByEmail(userEmail);
     DiscussionPost post = getPostById(postId);
+
+    if (!Boolean.TRUE.equals(post.getActive())) {
+      throw new CustomException("Discussion post not found", HttpStatus.NOT_FOUND);
+    }
 
     verifyAuthorOrAdmin(post.getAuthor(), currentUser);
 
@@ -330,6 +343,10 @@ public class DiscussionService {
 
     verifyAuthorOrAdmin(reply.getAuthor(), currentUser);
 
+    if (!Boolean.TRUE.equals(reply.getActive())) {
+      return;
+    }
+
     reply.setActive(false);
     replyRepository.save(reply);
 
@@ -347,6 +364,10 @@ public class DiscussionService {
 
     DiscussionReply reply = replyRepository.findById(replyId)
         .orElseThrow(() -> new CustomException("Discussion reply not found", HttpStatus.NOT_FOUND));
+
+    if (!Boolean.TRUE.equals(reply.getActive())) {
+      throw new CustomException("Discussion reply not found", HttpStatus.NOT_FOUND);
+    }
 
     verifyAuthorOrAdmin(reply.getAuthor(), currentUser);
 
@@ -384,7 +405,11 @@ public class DiscussionService {
       newVote.setUser(currentUser);
       newVote.setPost(post);
       newVote.setVoteValue(voteValue);
-      voteRepository.save(newVote);
+      try {
+        voteRepository.saveAndFlush(newVote);
+      } catch (DataIntegrityViolationException ex) {
+        throw new CustomException("Concurrent vote detected, please try again", HttpStatus.CONFLICT);
+      }
       post.setVoteScore(currentScore + voteValue);
     }
 
@@ -411,7 +436,7 @@ public class DiscussionService {
   @Transactional(readOnly = true)
   public List<PopularTagResponse> getPopularTags() {
     List<DiscussionPost> recentPosts = postRepository
-        .findAll(org.springframework.data.domain.PageRequest.of(0, 100,
+        .findByActiveTrue(org.springframework.data.domain.PageRequest.of(0, 100,
             org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt")))
         .getContent();
     java.util.Map<String, Long> tagCounts = new java.util.HashMap<>();
@@ -489,16 +514,30 @@ public class DiscussionService {
   public DiscussionReplyResponse deactivateReply(Long replyId) {
     DiscussionReply reply = replyRepository.findById(replyId)
         .orElseThrow(() -> new CustomException("Discussion reply not found", HttpStatus.NOT_FOUND));
-    reply.setActive(false);
-    return toReplyResponse(replyRepository.save(reply));
+    if (Boolean.TRUE.equals(reply.getActive())) {
+      reply.setActive(false);
+      replyRepository.save(reply);
+      DiscussionPost post = reply.getPost();
+      if (post.getRepliesCount() > 0) {
+        post.setRepliesCount(post.getRepliesCount() - 1);
+        postRepository.save(post);
+      }
+    }
+    return toReplyResponse(reply);
   }
 
   @Transactional
   public DiscussionReplyResponse activateReply(Long replyId) {
     DiscussionReply reply = replyRepository.findById(replyId)
         .orElseThrow(() -> new CustomException("Discussion reply not found", HttpStatus.NOT_FOUND));
-    reply.setActive(true);
-    return toReplyResponse(replyRepository.save(reply));
+    if (!Boolean.TRUE.equals(reply.getActive())) {
+      reply.setActive(true);
+      replyRepository.save(reply);
+      DiscussionPost post = reply.getPost();
+      post.setRepliesCount(post.getRepliesCount() + 1);
+      postRepository.save(post);
+    }
+    return toReplyResponse(reply);
   }
 
   // --- Helper Methods ---
