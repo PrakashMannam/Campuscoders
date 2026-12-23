@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import './App.css';
 import './dark-theme.css';
 import { AuthProvider } from './context/AuthContext';
-import { ProgressProvider } from './context/ProgressContext';
 import { ThemeProvider, ThemeRouteSync } from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
@@ -40,11 +39,9 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <ProgressProvider>
-          <Router>
-            <AppContent />
-          </Router>
-        </ProgressProvider>
+        <Router>
+          <AppContent />
+        </Router>
       </AuthProvider>
     </ThemeProvider>
   );

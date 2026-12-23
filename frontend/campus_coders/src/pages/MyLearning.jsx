@@ -32,10 +32,12 @@ export default function MyLearning() {
       const allPaths = pathsRes.data?.content || [];
       setBookmarkedPaths(allPaths.filter((p) => pathIds.has(p.id)));
 
-      const resources = await Promise.all(
-        resourceIds.map((id) => api.get(`/resources/${id}`).then((r) => r.data).catch(() => null))
-      );
-      setBookmarkedResources(resources.filter(Boolean));
+      if (resourceIds.length > 0) {
+        const resourcesRes = await api.get('/resources/batch', { params: { ids: resourceIds.join(',') } });
+        setBookmarkedResources(Array.isArray(resourcesRes.data) ? resourcesRes.data : []);
+      } else {
+        setBookmarkedResources([]);
+      }
     } catch (err) {
       showToast('error', err.response?.data?.message || 'Could not load My Learning.');
     } finally {

@@ -40,10 +40,12 @@ export default function Resources() {
         const bm = await api.get('/bookmarks');
         const ids = bm.data?.bookmarkedResourceIds || [];
         setBookmarkResourceIds(ids);
-        const resources = await Promise.all(
-          ids.map((id) => api.get(`/resources/${id}`).then((r) => r.data).catch(() => null))
-        );
-        setBookmarkedResources(resources.filter(Boolean));
+        if (ids.length > 0) {
+          const resourcesRes = await api.get('/resources/batch', { params: { ids: ids.join(',') } });
+          setBookmarkedResources(Array.isArray(resourcesRes.data) ? resourcesRes.data : []);
+        } else {
+          setBookmarkedResources([]);
+        }
       } catch {
         setBookmarkResourceIds([]);
         setBookmarkedResources([]);

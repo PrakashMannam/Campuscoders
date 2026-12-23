@@ -108,6 +108,17 @@ public class LearningResourceService {
     return toResponse(resource);
   }
 
+  @Transactional(readOnly = true)
+  public List<LearningResourceResponse> getActiveResourcesByIds(List<Long> ids) {
+    if (ids == null || ids.isEmpty()) {
+      return List.of();
+    }
+    List<Long> capped = ids.stream().distinct().limit(100).toList();
+    return learningResourceRepository.findByIdInAndActiveTrue(capped).stream()
+        .map(this::toResponse)
+        .toList();
+  }
+
   // Topic lookup by slug: Fetches active resources ordered by custom sort_order for structured lesson flows.
   @Transactional(readOnly = true)
   public List<LearningResourceResponse> getActiveResourcesByTopicSlug(String topicSlug) {
