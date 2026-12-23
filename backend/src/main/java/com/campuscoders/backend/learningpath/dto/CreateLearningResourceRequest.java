@@ -7,17 +7,18 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 // Request body accepted when creating a resource under an existing topic.
 public record CreateLearningResourceRequest(
     @NotNull Long topicId,
-    @NotBlank String title,
-    String description,
+    @NotBlank @Size(max = 255) String title,
+    @Size(max = 1000) String description,
     @NotNull ResourceType type,
     @NotNull DifficultyLevel difficulty,
-    @NotBlank @Pattern(regexp = "^https?://.+", message = "URL must start with http:// or https://") String url,
-    String provider,
-    @Pattern(regexp = "^$|https?://.+", message = "Thumbnail URL must start with http:// or https://") String thumbnailUrl,
+    @NotBlank @Size(max = 1000) @Pattern(regexp = "^https?://.+", message = "URL must start with http:// or https://") String url,
+    @Size(max = 255) String provider,
+    @Size(max = 1000) @Pattern(regexp = "^$|https?://.+", message = "Thumbnail URL must start with http:// or https://") String thumbnailUrl,
     @PositiveOrZero(message = "Estimated minutes must be zero or positive") Integer estimatedMinutes,
     @PositiveOrZero(message = "Sort order must be zero or positive") Integer sortOrder) {
 }
