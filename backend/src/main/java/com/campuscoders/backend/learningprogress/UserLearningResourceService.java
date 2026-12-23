@@ -55,9 +55,14 @@ public class UserLearningResourceService {
 
   @Transactional
   public CompletedResourceResponse complete(Long userId, CompleteResourceRequest req) {
-    // 1️⃣ Validate target resource exists in the catalog before tracking progress.
+    // 1️⃣ Validate target resource exists and is active in the catalog before tracking progress.
     LearningResource resource = lrRepo.findById(req.resourceId())
         .orElseThrow(() -> new CustomException("Resource not found", HttpStatus.NOT_FOUND));
+
+    if (!Boolean.TRUE.equals(resource.getActive())
+        || (resource.getTopic() != null && !Boolean.TRUE.equals(resource.getTopic().getActive()))) {
+      throw new CustomException("Resource is not active", HttpStatus.BAD_REQUEST);
+    }
 
     // 2️⃣ A user should only complete a resource once. Early exit avoids unneeded user loading or DB writes.
     ulrRepo.findByUserIdAndResourceId(userId, req.resourceId())
@@ -119,7 +124,9 @@ public class UserLearningResourceService {
         .orElseThrow(() -> new CustomException("Learning Path not found", HttpStatus.NOT_FOUND));
 
     long totalResources = lrRepo.countByTopicLearningPathIdAndActiveTrue(learningPathId);
-    long completedResources = ulrRepo.countByUserIdAndResourceTopicLearningPathId(user.getId(), learningPathId);
+    long completedResources = ulrRepo
+        .countByUserIdAndResourceTopicLearningPathIdAndResourceActiveTrueAndResourceTopicActiveTrue(
+            user.getId(), learningPathId);
     double percentage = calculatePercentage(completedResources, totalResources);
 
     return new LearningPathProgressResponse(
@@ -140,7 +147,9 @@ public class UserLearningResourceService {
         .filter(path -> path != null && Boolean.TRUE.equals(path.getActive()))
         .map(path -> {
           long totalResources = lrRepo.countByTopicLearningPathIdAndActiveTrue(path.getId());
-          long completedResources = ulrRepo.countByUserIdAndResourceTopicLearningPathId(user.getId(), path.getId());
+          long completedResources = ulrRepo
+              .countByUserIdAndResourceTopicLearningPathIdAndResourceActiveTrueAndResourceTopicActiveTrue(
+                  user.getId(), path.getId());
           double percentage = calculatePercentage(completedResources, totalResources);
           return new InProgressLearningPathResponse(
               path.getId(),
@@ -152,7 +161,7 @@ public class UserLearningResourceService {
               completedResources,
               percentage);
         })
-        .filter(row -> row.completedResources() > 0 && row.progressPercentage() < 100.0)
+        .filter(row -> row.totalResources() > 0 && row.completedResources() > 0 && row.progressPercentage() < 100.0)
         .sorted((a, b) -> Double.compare(b.progressPercentage(), a.progressPercentage()))
         .collect(Collectors.toList());
   }
@@ -167,7 +176,8 @@ public class UserLearningResourceService {
         .orElseThrow(() -> new CustomException("Topic not found", HttpStatus.NOT_FOUND));
 
     long totalResources = lrRepo.countByTopicIdAndActiveTrue(topicId);
-    long completedResources = ulrRepo.countByUserIdAndResourceTopicId(user.getId(), topicId);
+    long completedResources = ulrRepo
+        .countByUserIdAndResourceTopicIdAndResourceActiveTrue(user.getId(), topicId);
     double percentage = calculatePercentage(completedResources, totalResources);
 
     return new TopicProgressResponse(
@@ -184,6 +194,6 @@ public class UserLearningResourceService {
       return 0.0;
     }
     double raw = (completed * 100.0) / total;
-    return Math.round(raw * 10.0) / 10.0;
+    return Math.min(100.0, Math.round(raw * 10.0) / 10.0);
   }
 }
