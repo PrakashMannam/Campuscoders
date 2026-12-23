@@ -11,6 +11,7 @@ public class AuthResponse {
   private String token;
 
   // Safe user summary returned after login/register.
+  private Long id;
   private String email;
   private String fullName;
   private Role role;

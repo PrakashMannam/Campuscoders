@@ -109,6 +109,7 @@ class AuthServiceTest {
     AuthResponse response = authService.register(request);
 
     assertNotNull(response);
+    assertEquals(1L, response.getId());
     assertEquals("mock-jwt-token", response.getToken());
     assertEquals("prakash@gmail.com", response.getEmail());
     assertEquals(Role.STUDENT, response.getRole());
@@ -168,6 +169,7 @@ class AuthServiceTest {
     AuthResponse response = authService.login(request);
 
     assertNotNull(response);
+    assertEquals(1L, response.getId());
     assertEquals("mock-jwt-token", response.getToken());
   }
 

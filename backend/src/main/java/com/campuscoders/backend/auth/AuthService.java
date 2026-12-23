@@ -294,6 +294,7 @@ public class AuthService {
 
   private AuthResponse buildAuthResponse(User user) {
     AuthResponse response = new AuthResponse();
+    response.setId(user.getId());
     response.setToken(jwtService.generateToken(user));
     response.setEmail(user.getEmail());
     response.setFullName(user.getFullName());
