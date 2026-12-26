@@ -74,37 +74,39 @@ export default function Dashboard() {
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     try {
-      const [sumRes, annRes] = await Promise.all([
+      const [sumRes, annRes, discRes, eventRes, progressRes] = await Promise.allSettled([
         api.get('/dashboard/summary'),
         api.get('/announcements?page=0&size=3'),
+        api.get('/discussions?page=0&size=3'),
+        api.get('/events/upcoming?limit=5'),
+        api.get('/learning-progress/in-progress'),
       ]);
-      setSummary(sumRes.data);
-      setAnnouncements(annRes.data.content || []);
-    } catch (err) {
-      showToast('error', err.response?.data?.message || 'Failed to load dashboard.');
+
+      if (sumRes.status === 'fulfilled') {
+        setSummary(sumRes.value.data);
+      } else {
+        showToast('error', sumRes.reason?.response?.data?.message || 'Failed to load dashboard.');
+      }
+
+      if (annRes.status === 'fulfilled') {
+        setAnnouncements(annRes.value.data?.content || []);
+      } else {
+        setAnnouncements([]);
+      }
+
+      setDiscussions(discRes.status === 'fulfilled' ? (discRes.value.data?.content || []) : []);
+      setEvents(
+        eventRes.status === 'fulfilled' && Array.isArray(eventRes.value.data)
+          ? eventRes.value.data
+          : []
+      );
+      setInProgress(
+        progressRes.status === 'fulfilled' && Array.isArray(progressRes.value.data)
+          ? progressRes.value.data
+          : []
+      );
     } finally {
       setLoading(false);
-    }
-
-    try {
-      const discRes = await api.get('/discussions?page=0&size=3');
-      setDiscussions(discRes.data?.content || []);
-    } catch {
-      setDiscussions([]);
-    }
-
-    try {
-      const eventRes = await api.get('/events/upcoming?limit=5');
-      setEvents(Array.isArray(eventRes.data) ? eventRes.data : []);
-    } catch {
-      setEvents([]);
-    }
-
-    try {
-      const progressRes = await api.get('/learning-progress/in-progress');
-      setInProgress(Array.isArray(progressRes.data) ? progressRes.data : []);
-    } catch {
-      setInProgress([]);
     }
   }, [showToast]);
 
