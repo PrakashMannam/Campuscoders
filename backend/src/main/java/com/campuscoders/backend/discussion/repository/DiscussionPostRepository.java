@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,10 +16,14 @@ public interface DiscussionPostRepository extends JpaRepository<DiscussionPost, 
 
   List<DiscussionPost> findByActiveTrueOrderByCreatedAtDesc();
 
+  Page<DiscussionPost> findByActiveTrue(Pageable pageable);
+
+  @EntityGraph(attributePaths = {"author", "category"})
   Optional<DiscussionPost> findByIdAndActiveTrue(Long id);
 
   List<DiscussionPost> findAllByOrderByCreatedAtDesc();
 
+  @EntityGraph(attributePaths = {"author", "category"})
   @Query("SELECT p FROM DiscussionPost p " +
          "WHERE p.active = true " +
          "AND (:slug IS NULL OR :slug = '' OR LOWER(p.category.slug) = LOWER(:slug)) " +
@@ -35,6 +40,7 @@ public interface DiscussionPostRepository extends JpaRepository<DiscussionPost, 
       @Param("unanswered") Boolean unanswered,
       Pageable pageable);
 
+  @EntityGraph(attributePaths = {"author", "category"})
   @Query("SELECT p FROM DiscussionPost p " +
          "WHERE (:active IS NULL OR p.active = :active) " +
          "AND (:slug IS NULL OR :slug = '' OR LOWER(p.category.slug) = LOWER(:slug)) " +

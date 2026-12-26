@@ -59,19 +59,22 @@ public class NotificationService {
 
   @Transactional
   public void notifyAllUsers(String title, String message, NotificationType type, String targetUrl) {
-    List<User> allUsers = userRepository.findAll();
-    List<Notification> notifications = allUsers.stream().map(user -> {
-      Notification notification = new Notification();
-      notification.setRecipient(user);
-      notification.setTitle(title);
-      notification.setMessage(message);
-      notification.setType(type);
-      notification.setTargetUrl(targetUrl);
-      notification.setReadStatus(false);
-      return notification;
-    }).toList();
-    
-    notificationRepository.saveAll(notifications);
+    List<User> recipients = userRepository.findByEnabledTrueAndEmailVerifiedTrue();
+    int batchSize = 200;
+    for (int i = 0; i < recipients.size(); i += batchSize) {
+      int end = Math.min(i + batchSize, recipients.size());
+      List<Notification> batch = recipients.subList(i, end).stream().map(user -> {
+        Notification notification = new Notification();
+        notification.setRecipient(user);
+        notification.setTitle(title);
+        notification.setMessage(message);
+        notification.setType(type);
+        notification.setTargetUrl(targetUrl);
+        notification.setReadStatus(false);
+        return notification;
+      }).toList();
+      notificationRepository.saveAll(batch);
+    }
   }
 
   // Security check: Verify the notification recipient matches the authenticated user before allowing read status update.
@@ -89,20 +92,22 @@ public class NotificationService {
     return toResponse(notificationRepository.save(notification));
   }
 
-  // Bulk update all unread notifications for a user in a single transactional batch.
+  // Bulk update all unread notifications for a user in a single SQL UPDATE statement.
   @Transactional
   public void markAllAsRead(String email) {
     User user = findUserByEmail(email);
-    List<Notification> notifications = notificationRepository.findByRecipientIdOrderByCreatedAtDesc(user.getId());
-
-    notifications.forEach(notification -> notification.setReadStatus(true));
-    notificationRepository.saveAll(notifications);
+    notificationRepository.markAllAsReadForUser(user.getId());
   }
 
   // Used by DashboardService to display unread badge count on the user UI.
   @Transactional(readOnly = true)
   public long countUnreadForUser(Long userId) {
     return notificationRepository.countByRecipientIdAndReadStatusFalse(userId);
+  }
+
+  @Transactional(readOnly = true)
+  public long countUnreadForEmail(String email) {
+    return countUnreadForUser(findUserByEmail(email).getId());
   }
 
   private User findUserByEmail(String email) {

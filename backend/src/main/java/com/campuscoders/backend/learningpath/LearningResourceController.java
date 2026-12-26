@@ -1,5 +1,7 @@
 package com.campuscoders.backend.learningpath;
 
+import java.util.List;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.campuscoders.backend.common.dto.PageResponse;
@@ -18,10 +21,12 @@ import com.campuscoders.backend.learningpath.dto.CreateLearningResourceRequest;
 import com.campuscoders.backend.learningpath.dto.LearningResourceResponse;
 import com.campuscoders.backend.learningpath.dto.UpdateLearningResourceRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/resources")
+@Tag(name = "Learning Resources", description = "Browse learning resources and toggle bookmarks")
 public class LearningResourceController {
 
   private final LearningResourceService learningResourceService;
@@ -35,6 +40,13 @@ public class LearningResourceController {
   public PageResponse<LearningResourceResponse> getAllActiveResources(
       @PageableDefault(page = 0, size = 10, sort = "title", direction = Sort.Direction.ASC) Pageable pageable) {
     return learningResourceService.getAllActiveResources(pageable);
+  }
+
+  // Batch lookup for active resources (avoids frontend N+1 requests on bookmarks pages).
+  @GetMapping("/batch")
+  public List<LearningResourceResponse> getActiveResourcesByIds(
+      @RequestParam List<Long> ids) {
+    return learningResourceService.getActiveResourcesByIds(ids);
   }
 
   // Public endpoint for opening one visible resource by database id.

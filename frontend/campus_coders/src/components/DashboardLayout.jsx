@@ -81,9 +81,9 @@ export default function DashboardLayout({ children }) {
   const dropdownRef = useRef(null);
 
   const refreshUnread = useCallback(() => {
-    api.get('/dashboard/summary')
+    api.get('/notifications/unread-count')
       .then((res) => {
-        setUnread(res.data.unreadNotificationsCount || 0);
+        setUnread(res.data?.unreadCount || 0);
       })
       .catch(() => { });
   }, []);

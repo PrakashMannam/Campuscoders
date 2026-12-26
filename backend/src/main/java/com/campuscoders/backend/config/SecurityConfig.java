@@ -2,6 +2,7 @@ package com.campuscoders.backend.config;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,8 +32,8 @@ public class SecurityConfig {
   private final CustomAuthenticationEntryPoint authenticationEntryPoint;
   private final CustomAccessDeniedHandler accessDeniedHandler;
 
-  @Value("${campuscoders.frontend-base-url:http://localhost:3000}")
-  private String frontendUrl;
+  @Value("${campuscoders.cors.allowed-origins:${campuscoders.frontend-base-url:http://localhost:3000}}")
+  private String allowedOriginsRaw;
 
   public SecurityConfig(
       JwtAuthenticationFilter authenticationFilter,
@@ -50,15 +51,17 @@ public class SecurityConfig {
     return new BCryptPasswordEncoder();
   }
 
-  // Allow React dev servers and configured frontend URL to call the Spring Boot
-  // API.
+  // Allow configured frontend origins (comma-separated via CORS_ALLOWED_ORIGINS or FRONTEND_URL).
   @Bean
   public CorsConfigurationSource corsConfigurationSource() {
+    List<String> origins = Stream.of(allowedOriginsRaw.split(","))
+        .map(String::trim)
+        .filter(s -> !s.isEmpty())
+        .distinct()
+        .toList();
+
     CorsConfiguration config = new CorsConfiguration();
-    config.setAllowedOrigins(List.of(
-        "http://localhost:3000",
-        "http://localhost:3030",
-        frontendUrl));
+    config.setAllowedOrigins(origins);
     config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     config.setAllowedHeaders(List.of("*"));
     config.setAllowCredentials(true);

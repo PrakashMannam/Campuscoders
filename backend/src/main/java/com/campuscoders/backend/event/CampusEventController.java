@@ -9,7 +9,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.campuscoders.backend.event.dto.CampusEventResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
+@Tag(name = "Events", description = "Upcoming campus events")
 public class CampusEventController {
 
   private final CampusEventService campusEventService;

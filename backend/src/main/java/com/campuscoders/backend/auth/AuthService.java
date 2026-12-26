@@ -1,8 +1,6 @@
 package com.campuscoders.backend.auth;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +23,7 @@ import com.campuscoders.backend.auth.emailverification.EmailVerificationMailServ
 import com.campuscoders.backend.auth.passwordreset.PasswordResetMailService;
 import com.campuscoders.backend.auth.passwordreset.PasswordResetToken;
 import com.campuscoders.backend.auth.passwordreset.PasswordResetTokenRepository;
+import com.campuscoders.backend.auth.passwordreset.PasswordResetTokenService;
 import com.campuscoders.backend.security.JwtService;
 import com.campuscoders.backend.user.Role;
 import com.campuscoders.backend.user.User;
@@ -34,13 +33,13 @@ import com.campuscoders.backend.user.repository.UserRepository;
 public class AuthService {
 
   private static final Logger log = LoggerFactory.getLogger(AuthService.class);
-  private static final long RESET_TOKEN_EXPIRY_MINUTES = 15;
   private static final int OTP_MAX_ATTEMPTS = 5;
 
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
   private final PasswordResetTokenRepository passwordResetTokenRepository;
+  private final PasswordResetTokenService passwordResetTokenService;
   private final PasswordResetMailService passwordResetMailService;
   private final EmailVerificationCodeRepository emailVerificationCodeRepository;
   private final EmailVerificationCodeService emailVerificationCodeService;
@@ -52,6 +51,7 @@ public class AuthService {
       PasswordEncoder passwordEncoder,
       JwtService jwtService,
       PasswordResetTokenRepository passwordResetTokenRepository,
+      PasswordResetTokenService passwordResetTokenService,
       PasswordResetMailService passwordResetMailService,
       EmailVerificationCodeRepository emailVerificationCodeRepository,
       EmailVerificationCodeService emailVerificationCodeService,
@@ -61,6 +61,7 @@ public class AuthService {
     this.passwordEncoder = passwordEncoder;
     this.jwtService = jwtService;
     this.passwordResetTokenRepository = passwordResetTokenRepository;
+    this.passwordResetTokenService = passwordResetTokenService;
     this.passwordResetMailService = passwordResetMailService;
     this.emailVerificationCodeRepository = emailVerificationCodeRepository;
     this.emailVerificationCodeService = emailVerificationCodeService;
@@ -228,7 +229,10 @@ public class AuthService {
     return response;
   }
 
-  @Transactional
+  /**
+   * Not transactional: persists the reset token in its own transaction before calling
+   * the external mail API so no DB connection is held open during HTTP I/O.
+   */
   public MessageResponse forgotPassword(ForgotPasswordRequest request) {
     User user = userRepository.findByEmail(normalizeEmail(request.email())).orElse(null);
 
@@ -237,18 +241,7 @@ public class AuthService {
           "If an account exists for this email, password reset instructions have been generated.");
     }
 
-    passwordResetTokenRepository.findByUserIdAndUsedFalse(user.getId())
-        .forEach(token -> token.setUsed(true));
-
-    String rawToken = UUID.randomUUID().toString();
-
-    PasswordResetToken passwordResetToken = new PasswordResetToken();
-    passwordResetToken.setUser(user);
-    passwordResetToken.setToken(rawToken);
-    passwordResetToken.setExpiresAt(Instant.now().plus(RESET_TOKEN_EXPIRY_MINUTES, ChronoUnit.MINUTES));
-    passwordResetToken.setUsed(false);
-
-    passwordResetTokenRepository.save(passwordResetToken);
+    String rawToken = passwordResetTokenService.issueResetToken(user);
     passwordResetMailService.sendResetLink(user.getEmail(), rawToken);
 
     return new MessageResponse("If an account exists for this email, password reset instructions have been generated.");
@@ -256,7 +249,9 @@ public class AuthService {
 
   @Transactional
   public MessageResponse resetPassword(ResetPasswordRequest request) {
-    PasswordResetToken passwordResetToken = passwordResetTokenRepository.findByToken(request.token())
+    String rawToken = request.token() == null ? "" : request.token().trim();
+    PasswordResetToken passwordResetToken = passwordResetTokenRepository
+        .findByToken(PasswordResetTokenService.hashToken(rawToken))
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.BAD_REQUEST,
             "Invalid password reset token"));
@@ -299,6 +294,7 @@ public class AuthService {
 
   private AuthResponse buildAuthResponse(User user) {
     AuthResponse response = new AuthResponse();
+    response.setId(user.getId());
     response.setToken(jwtService.generateToken(user));
     response.setEmail(user.getEmail());
     response.setFullName(user.getFullName());

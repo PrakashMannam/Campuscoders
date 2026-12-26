@@ -2,7 +2,9 @@ package com.campuscoders.backend.learningpath;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -74,6 +76,9 @@ public class LearningPathService {
       userBookmarkedPathRepository.delete(existingBookmark.get());
       return new BookmarkToggleResponse(false);
     } else {
+      if (!Boolean.TRUE.equals(path.getActive())) {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Learning path not found");
+      }
       UserBookmarkedPath newBookmark = new UserBookmarkedPath();
       newBookmark.setUser(user);
       newBookmark.setLearningPath(path);
@@ -155,7 +160,7 @@ public class LearningPathService {
 
   @Transactional(readOnly = true)
   public LearningPathResponse getLearningPathBySlug(String slug) {
-    LearningPath learningPath = findLearningPathBySlug(slug);
+    LearningPath learningPath = findActiveLearningPathBySlug(slug);
 
     return toResponse(learningPath);
   }
@@ -212,12 +217,23 @@ public class LearningPathService {
   // of Resources.
   @Transactional(readOnly = true)
   public LearningPathDetailsResponse getLearningPathDetailsBySlug(String slug) {
-    LearningPath learningPath = findLearningPathBySlug(slug);
+    LearningPath learningPath = findActiveLearningPathBySlug(slug);
 
-    List<TopicDetails> topics = topicRepository
-        .findByLearningPathIdAndActiveTrueOrderBySortOrderAsc(learningPath.getId())
-        .stream()
-        .map(this::toTopicDetails)
+    List<Topic> activeTopics = topicRepository
+        .findByLearningPathIdAndActiveTrueOrderBySortOrderAsc(learningPath.getId());
+
+    Map<Long, List<ResourceDetails>> resourcesByTopic = activeTopics.isEmpty()
+        ? Map.of()
+        : learningResourceRepository
+            .findByTopicIdInAndActiveTrueOrderBySortOrderAsc(
+                activeTopics.stream().map(Topic::getId).toList())
+            .stream()
+            .collect(Collectors.groupingBy(
+                resource -> resource.getTopic().getId(),
+                Collectors.mapping(this::toResourceDetails, Collectors.toList())));
+
+    List<TopicDetails> topics = activeTopics.stream()
+        .map(topic -> toTopicDetails(topic, resourcesByTopic.getOrDefault(topic.getId(), List.of())))
         .toList();
 
     return new LearningPathDetailsResponse(
@@ -234,8 +250,8 @@ public class LearningPathService {
         topics);
   }
 
-  private LearningPath findLearningPathBySlug(String slug) {
-    return learningPathRepository.findBySlug(slug)
+  private LearningPath findActiveLearningPathBySlug(String slug) {
+    return learningPathRepository.findBySlugAndActiveTrue(slug)
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.NOT_FOUND,
             "Learning path not found"));
@@ -248,13 +264,7 @@ public class LearningPathService {
             "Learning path not found"));
   }
 
-  private TopicDetails toTopicDetails(Topic topic) {
-    List<ResourceDetails> resources = learningResourceRepository
-        .findByTopicIdAndActiveTrueOrderBySortOrderAsc(topic.getId())
-        .stream()
-        .map(this::toResourceDetails)
-        .toList();
-
+  private TopicDetails toTopicDetails(Topic topic, List<ResourceDetails> resources) {
     return new TopicDetails(
         topic.getId(),
         topic.getTitle(),

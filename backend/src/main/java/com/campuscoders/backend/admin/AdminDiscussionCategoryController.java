@@ -17,11 +17,13 @@ import com.campuscoders.backend.discussion.dto.CreateDiscussionCategoryRequest;
 import com.campuscoders.backend.discussion.dto.DiscussionCategoryResponse;
 import com.campuscoders.backend.discussion.dto.UpdateDiscussionCategoryRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin/discussion-categories")
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin - Discussion Categories", description = "Admin management for discussion categories")
 public class AdminDiscussionCategoryController {
 
   private final DiscussionService discussionService;

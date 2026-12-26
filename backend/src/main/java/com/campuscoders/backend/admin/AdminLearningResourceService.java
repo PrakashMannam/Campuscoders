@@ -47,7 +47,7 @@ public class AdminLearningResourceService {
   // Filterable topic options endpoint allowing optional parent path filtering.
   @Transactional(readOnly = true)
   public List<AdminTopicOptionResponse> getTopicOptions(Long learningPathId) {
-    return topicRepository.findAll()
+    return topicRepository.findAllWithLearningPath()
         .stream()
         .filter(topic -> learningPathId == null || topic.getLearningPath().getId().equals(learningPathId))
         .sorted(Comparator
@@ -65,7 +65,7 @@ public class AdminLearningResourceService {
       Boolean active,
       ResourceType type,
       DifficultyLevel difficulty) {
-    return learningResourceRepository.findAll()
+    return learningResourceRepository.findAllWithTopicAndPath()
         .stream()
         .filter(resource -> topicId == null || resource.getTopic().getId().equals(topicId))
         .filter(resource -> active == null || resource.getActive().equals(active))

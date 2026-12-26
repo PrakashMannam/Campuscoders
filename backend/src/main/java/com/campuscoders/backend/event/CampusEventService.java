@@ -55,7 +55,7 @@ public class CampusEventService {
         "New Campus Event",
         "A new event '" + request.title() + "' has been scheduled.",
         NotificationType.SYSTEM,
-        "/dashboard/community"
+        "/dashboard/events"
     );
     
     return toResponse(saved);

@@ -13,8 +13,11 @@ import org.springframework.web.bind.annotation.RestController;
  * visitor submits credentials. It deliberately does not expose configuration,
  * user data, or authentication state.
  */
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api")
+@Tag(name = "Health", description = "Service liveness check")
 public class HealthController {
 
   @GetMapping("/health")

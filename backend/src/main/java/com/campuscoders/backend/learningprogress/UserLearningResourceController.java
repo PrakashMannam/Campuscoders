@@ -19,10 +19,12 @@ import com.campuscoders.backend.learningprogress.dto.InProgressLearningPathRespo
 import com.campuscoders.backend.learningprogress.dto.LearningPathProgressResponse;
 import com.campuscoders.backend.learningprogress.dto.TopicProgressResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/learning-progress")
+@Tag(name = "Learning Progress", description = "Track completed resources and path/topic progress")
 public class UserLearningResourceController {
 
   private final UserLearningResourceService userLearningResourceService;

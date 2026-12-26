@@ -60,6 +60,10 @@ public class TopicService {
       userBookmarkedTopicRepository.delete(existingBookmark.get());
       return new BookmarkToggleResponse(false);
     } else {
+      if (!Boolean.TRUE.equals(topic.getActive())
+          || !Boolean.TRUE.equals(topic.getLearningPath().getActive())) {
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Topic not found");
+      }
       UserBookmarkedTopic newBookmark = new UserBookmarkedTopic();
       newBookmark.setUser(user);
       newBookmark.setTopic(topic);
@@ -110,9 +114,9 @@ public class TopicService {
 
   @Transactional(readOnly = true)
   public TopicResponse getActiveTopicBySlug(String slug) {
-    Topic topic = topicRepository.findBySlug(slug)
+    Topic topic = topicRepository.findBySlugAndActiveTrue(slug)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Topic not found"));
-    if (!Boolean.TRUE.equals(topic.getActive())) {
+    if (!Boolean.TRUE.equals(topic.getLearningPath().getActive())) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Topic not found");
     }
     return toResponse(topic);
@@ -120,7 +124,7 @@ public class TopicService {
 
   @Transactional(readOnly = true)
   public List<TopicResponse> getActiveTopicsByLearningPathSlug(String learningPathSlug) {
-    LearningPath learningPath = learningPathRepository.findBySlug(learningPathSlug)
+    LearningPath learningPath = learningPathRepository.findBySlugAndActiveTrue(learningPathSlug)
         .orElseThrow(() -> new ResponseStatusException(
             HttpStatus.NOT_FOUND,
             "Learning path not found"));
@@ -135,7 +139,7 @@ public class TopicService {
   // numerical sort order, then alphabetically.
   @Transactional(readOnly = true)
   public List<TopicResponse> getTopicsForAdmin(Long learningPathId, Boolean active) {
-    return topicRepository.findAll()
+    return topicRepository.findAllWithLearningPath()
         .stream()
         .filter(topic -> learningPathId == null || topic.getLearningPath().getId().equals(learningPathId))
         .filter(topic -> active == null || topic.getActive().equals(active))

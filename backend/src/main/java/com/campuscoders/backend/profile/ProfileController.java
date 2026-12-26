@@ -19,10 +19,12 @@ import com.campuscoders.backend.profile.dto.PublicProfileResponse;
 import com.campuscoders.backend.profile.dto.UpdateProfileRequest;
 import com.campuscoders.backend.profile.dto.UpdateProfileSettingsRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/profile")
+@Tag(name = "Profile", description = "User profile, settings, password, and coding calendars")
 public class ProfileController {
 
   private final ProfileService profileService;

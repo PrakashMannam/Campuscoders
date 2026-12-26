@@ -7,8 +7,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.campuscoders.backend.dashboard.dto.UserBookmarksResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/bookmarks")
+@Tag(name = "Bookmarks", description = "Fetch bookmarked paths, topics, and resources")
 public class BookmarkController {
 
     private final BookmarkService bookmarkService;

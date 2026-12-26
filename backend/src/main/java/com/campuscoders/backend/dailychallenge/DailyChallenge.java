@@ -33,9 +33,8 @@ public class DailyChallenge {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  @ManyToOne(fetch = FetchType.EAGER)
+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "coding_problem_id", nullable = false)
-  @org.hibernate.annotations.NotFound(action = org.hibernate.annotations.NotFoundAction.IGNORE)
   private CodingProblem codingProblem;
 
   @Column(name = "challenge_date", nullable = false)

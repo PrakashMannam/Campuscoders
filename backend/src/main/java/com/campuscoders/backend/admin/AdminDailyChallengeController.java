@@ -20,11 +20,13 @@ import com.campuscoders.backend.dailychallenge.dto.DailyChallengeResponse;
 import com.campuscoders.backend.dailychallenge.dto.UpdateCodingProblemRequest;
 import com.campuscoders.backend.dailychallenge.dto.UpdateDailyChallengeRequest;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin")
 @PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Admin - Daily Challenges", description = "Admin management for coding problems and daily challenges")
 public class AdminDailyChallengeController {
 
   private final DailyChallengeService dailyChallengeService;

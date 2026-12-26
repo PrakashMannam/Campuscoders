@@ -56,4 +56,22 @@ class DashboardServiceTest {
     assertEquals("prakash@campus.com", summary.email());
     assertEquals(2L, summary.unreadNotificationsCount());
   }
+
+  @Test
+  void getDashboardSummary_withLoadedUser_skipsUserRepositoryLookup() {
+    User user = new User();
+    user.setId(7L);
+    user.setFullName("Alex");
+    user.setEmail("alex@campus.com");
+    user.setRole(Role.STUDENT);
+
+    when(dailyChallengeService.findTodayChallengeOrNull()).thenReturn(null);
+    when(notificationService.countUnreadForUser(7L)).thenReturn(4L);
+
+    DashboardSummaryResponse summary = dashboardService.getDashboardSummary(user);
+
+    assertEquals(7L, summary.userId());
+    assertEquals(4L, summary.unreadNotificationsCount());
+    org.mockito.Mockito.verifyNoInteractions(userRepository);
+  }
 }

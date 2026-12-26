@@ -1,7 +1,9 @@
 package com.campuscoders.backend.discussion;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -175,10 +177,7 @@ public class DiscussionService {
 
     Page<DiscussionPost> postsPage = postRepository.findActiveDiscussions(
         categorySlug, featuredFlag, search, unansweredFlag, pageable);
-    List<DiscussionPostResponse> mapped = postsPage.getContent().stream()
-        .map(post -> toPostResponse(post, userEmail))
-        .toList();
-    return PageResponse.from(postsPage, mapped);
+    return mapPostsPage(postsPage, userEmail);
   }
 
   // Fetches detailed thread view including author details and active replies.
@@ -225,6 +224,10 @@ public class DiscussionService {
   public DiscussionPostResponse updatePost(String userEmail, Long postId, UpdateDiscussionPostRequest req) {
     User currentUser = getUserByEmail(userEmail);
     DiscussionPost post = getPostById(postId);
+
+    if (!Boolean.TRUE.equals(post.getActive())) {
+      throw new CustomException("Discussion post not found", HttpStatus.NOT_FOUND);
+    }
 
     verifyAuthorOrAdmin(post.getAuthor(), currentUser);
 
@@ -290,6 +293,10 @@ public class DiscussionService {
     User currentUser = getUserByEmail(userEmail);
     DiscussionPost post = getPostById(postId);
 
+    if (!Boolean.TRUE.equals(post.getActive())) {
+      throw new CustomException("Discussion post not found", HttpStatus.NOT_FOUND);
+    }
+
     verifyAuthorOrAdmin(post.getAuthor(), currentUser);
 
     post.setClosed(true);
@@ -301,6 +308,10 @@ public class DiscussionService {
   public DiscussionPostResponse reopenPost(String userEmail, Long postId) {
     User currentUser = getUserByEmail(userEmail);
     DiscussionPost post = getPostById(postId);
+
+    if (!Boolean.TRUE.equals(post.getActive())) {
+      throw new CustomException("Discussion post not found", HttpStatus.NOT_FOUND);
+    }
 
     verifyAuthorOrAdmin(post.getAuthor(), currentUser);
 
@@ -330,6 +341,10 @@ public class DiscussionService {
 
     verifyAuthorOrAdmin(reply.getAuthor(), currentUser);
 
+    if (!Boolean.TRUE.equals(reply.getActive())) {
+      return;
+    }
+
     reply.setActive(false);
     replyRepository.save(reply);
 
@@ -347,6 +362,10 @@ public class DiscussionService {
 
     DiscussionReply reply = replyRepository.findById(replyId)
         .orElseThrow(() -> new CustomException("Discussion reply not found", HttpStatus.NOT_FOUND));
+
+    if (!Boolean.TRUE.equals(reply.getActive())) {
+      throw new CustomException("Discussion reply not found", HttpStatus.NOT_FOUND);
+    }
 
     verifyAuthorOrAdmin(reply.getAuthor(), currentUser);
 
@@ -384,7 +403,11 @@ public class DiscussionService {
       newVote.setUser(currentUser);
       newVote.setPost(post);
       newVote.setVoteValue(voteValue);
-      voteRepository.save(newVote);
+      try {
+        voteRepository.saveAndFlush(newVote);
+      } catch (DataIntegrityViolationException ex) {
+        throw new CustomException("Concurrent vote detected, please try again", HttpStatus.CONFLICT);
+      }
       post.setVoteScore(currentScore + voteValue);
     }
 
@@ -411,7 +434,7 @@ public class DiscussionService {
   @Transactional(readOnly = true)
   public List<PopularTagResponse> getPopularTags() {
     List<DiscussionPost> recentPosts = postRepository
-        .findAll(org.springframework.data.domain.PageRequest.of(0, 100,
+        .findByActiveTrue(org.springframework.data.domain.PageRequest.of(0, 100,
             org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt")))
         .getContent();
     java.util.Map<String, Long> tagCounts = new java.util.HashMap<>();
@@ -449,10 +472,7 @@ public class DiscussionService {
       Pageable pageable) {
     Page<DiscussionPost> postsPage = postRepository.findAdminDiscussions(
         categorySlug, featured, active, search, pageable);
-    List<DiscussionPostResponse> mapped = postsPage.getContent().stream()
-        .map(post -> toPostResponse(post, null))
-        .toList();
-    return PageResponse.from(postsPage, mapped);
+    return mapPostsPage(postsPage, null);
   }
 
   @Transactional
@@ -489,16 +509,30 @@ public class DiscussionService {
   public DiscussionReplyResponse deactivateReply(Long replyId) {
     DiscussionReply reply = replyRepository.findById(replyId)
         .orElseThrow(() -> new CustomException("Discussion reply not found", HttpStatus.NOT_FOUND));
-    reply.setActive(false);
-    return toReplyResponse(replyRepository.save(reply));
+    if (Boolean.TRUE.equals(reply.getActive())) {
+      reply.setActive(false);
+      replyRepository.save(reply);
+      DiscussionPost post = reply.getPost();
+      if (post.getRepliesCount() > 0) {
+        post.setRepliesCount(post.getRepliesCount() - 1);
+        postRepository.save(post);
+      }
+    }
+    return toReplyResponse(reply);
   }
 
   @Transactional
   public DiscussionReplyResponse activateReply(Long replyId) {
     DiscussionReply reply = replyRepository.findById(replyId)
         .orElseThrow(() -> new CustomException("Discussion reply not found", HttpStatus.NOT_FOUND));
-    reply.setActive(true);
-    return toReplyResponse(replyRepository.save(reply));
+    if (!Boolean.TRUE.equals(reply.getActive())) {
+      reply.setActive(true);
+      replyRepository.save(reply);
+      DiscussionPost post = reply.getPost();
+      post.setRepliesCount(post.getRepliesCount() + 1);
+      postRepository.save(post);
+    }
+    return toReplyResponse(reply);
   }
 
   // --- Helper Methods ---
@@ -578,6 +612,35 @@ public class DiscussionService {
         category.getUpdatedAt());
   }
 
+  private PageResponse<DiscussionPostResponse> mapPostsPage(Page<DiscussionPost> postsPage, String userEmail) {
+    List<DiscussionPost> posts = postsPage.getContent();
+    if (posts.isEmpty()) {
+      return PageResponse.from(postsPage, List.of());
+    }
+
+    List<Long> postIds = posts.stream().map(DiscussionPost::getId).toList();
+    Map<Long, Long> replyCounts = replyRepository.countActiveByPostIds(postIds).stream()
+        .collect(Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
+
+    Map<Long, Integer> userVotes = Collections.emptyMap();
+    if (userEmail != null) {
+      Optional<User> currentUser = userRepository.findByEmail(userEmail);
+      if (currentUser.isPresent()) {
+        userVotes = voteRepository.findByUserIdAndPostIdIn(currentUser.get().getId(), postIds).stream()
+            .collect(Collectors.toMap(vote -> vote.getPost().getId(), DiscussionVote::getVoteValue, (a, b) -> b));
+      }
+    }
+
+    final Map<Long, Integer> votesLookup = userVotes;
+    List<DiscussionPostResponse> mapped = posts.stream()
+        .map(post -> toPostResponse(
+            post,
+            replyCounts.getOrDefault(post.getId(), 0L),
+            votesLookup.getOrDefault(post.getId(), 0)))
+        .toList();
+    return PageResponse.from(postsPage, mapped);
+  }
+
   private DiscussionPostResponse toPostResponse(DiscussionPost post, String userEmail) {
     long repliesCount = replyRepository.countByPostIdAndActiveTrue(post.getId());
 
@@ -589,8 +652,12 @@ public class DiscussionService {
       });
     }
 
+    return toPostResponse(post, repliesCount, userVote[0]);
+  }
+
+  private DiscussionPostResponse toPostResponse(DiscussionPost post, long repliesCount, int userVote) {
     String preview = post.getContent();
-    if (preview.length() > 150) {
+    if (preview != null && preview.length() > 150) {
       preview = preview.substring(0, 150) + "...";
     }
 
@@ -610,7 +677,7 @@ public class DiscussionService {
         post.getClosed(),
         post.getActive(),
         post.getVoteScore(),
-        userVote[0],
+        userVote,
         repliesCount,
         post.getCreatedAt(),
         post.getUpdatedAt());

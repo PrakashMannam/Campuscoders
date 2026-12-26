@@ -99,15 +99,23 @@ class NotificationServiceTest {
     User user = new User();
     user.setId(1L);
 
-    Notification n1 = new Notification();
-    n1.setReadStatus(false);
-
     when(userRepository.findByEmail("student@campus.com")).thenReturn(Optional.of(user));
-    when(notificationRepository.findByRecipientIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(n1));
+    when(notificationRepository.markAllAsReadForUser(1L)).thenReturn(3);
 
     notificationService.markAllAsRead("student@campus.com");
 
-    assertTrue(n1.getReadStatus());
-    verify(notificationRepository).saveAll(List.of(n1));
+    verify(notificationRepository).markAllAsReadForUser(1L);
+  }
+
+  @Test
+  void notifyAllUsers_targetsOnlyEnabledAndVerifiedUsers() {
+    User active = new User();
+    active.setId(1L);
+    when(userRepository.findByEnabledTrueAndEmailVerifiedTrue()).thenReturn(List.of(active));
+
+    notificationService.notifyAllUsers("Title", "Body", NotificationType.ANNOUNCEMENT, "/dashboard/announcements");
+
+    verify(userRepository).findByEnabledTrueAndEmailVerifiedTrue();
+    verify(notificationRepository).saveAll(any());
   }
 }

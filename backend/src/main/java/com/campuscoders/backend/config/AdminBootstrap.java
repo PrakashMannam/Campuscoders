@@ -52,6 +52,12 @@ public class AdminBootstrap implements CommandLineRunner {
     User user = userRepository.findByEmail(adminEmail).orElseGet(User::new);
     boolean created = user.getId() == null;
 
+    // Avoid resetting an existing admin's password/name on every restart while env vars remain set.
+    if (!created && user.getRole() == Role.ADMIN) {
+      log.info("Admin bootstrap skipped: {} already exists with role=ADMIN.", adminEmail);
+      return;
+    }
+
     user.setEmail(adminEmail);
     user.setFullName(adminFullName);
     user.setPassword(passwordEncoder.encode(adminPassword));
@@ -61,8 +67,8 @@ public class AdminBootstrap implements CommandLineRunner {
 
     userRepository.save(user);
     log.info(
-        "Admin bootstrap {}: {} (role=ADMIN). Remove ADMIN_PASSWORD from Railway after first login.",
-        created ? "created" : "updated",
+        "Admin bootstrap {}: {} (role=ADMIN). Remove ADMIN_PASSWORD after first login.",
+        created ? "created" : "promoted",
         adminEmail);
   }
 }

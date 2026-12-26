@@ -4,6 +4,15 @@
 # ──────────────────────────────────────────────────────────────
 
 spring:
+  datasource:
+    hikari:
+      # Keep pooled TLS connections warm so managed MySQL/TiDB doesn't drop them
+      # and force a slow TCP+TLS handshake on the next request.
+      keepalive-time: 120000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      minimum-idle: 1
+      maximum-pool-size: 5
   jpa:
     hibernate:
       # validate: only CHECKS that entities match the DB schema.
@@ -17,6 +26,25 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
     out-of-order: false
+  ai:
+    # Opt-in in prod so Render Free (512MB) doesn't initialize GenAI clients when
+    # GEMINI_API_KEY is unset. Set AI_CHAT_PROVIDER=google-genai to enable chat.
+    model:
+      chat: ${AI_CHAT_PROVIDER:none}
+      embedding:
+        text: ${AI_EMBEDDING_PROVIDER:none}
+  autoconfigure:
+    exclude:
+      # GoogleGenAiEmbeddingConnectionAutoConfiguration has no @ConditionalOnProperty in Spring AI 1.1.1.
+      - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
+
+server:
+  # Respect X-Forwarded-* headers behind Render/Nginx/ALB TLS proxies.
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/plain,text/html,text/css,application/javascript
   
 
 campuscoders:
@@ -32,3 +60,9 @@ campuscoders:
 jwt:
   secret: ${JWT_SECRET}
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}

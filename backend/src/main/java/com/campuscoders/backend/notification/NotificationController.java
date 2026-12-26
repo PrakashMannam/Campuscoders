@@ -1,5 +1,7 @@
 package com.campuscoders.backend.notification;
 
+import java.util.Map;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -18,16 +20,31 @@ import org.springframework.web.bind.annotation.RestController;
 import com.campuscoders.backend.common.dto.PageResponse;
 import com.campuscoders.backend.notification.dto.CreateNotificationRequest;
 import com.campuscoders.backend.notification.dto.NotificationResponse;
+import com.campuscoders.backend.security.CustomUserDetails;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
+@Tag(name = "Notifications", description = "User notifications and admin broadcast")
 public class NotificationController {
 
   private final NotificationService notificationService;
 
   public NotificationController(NotificationService notificationService) {
     this.notificationService = notificationService;
+  }
+
+  // Lightweight badge endpoint so layout navigation doesn't call the full /dashboard/summary.
+  @GetMapping("/api/notifications/unread-count")
+  public Map<String, Long> getUnreadCount(Authentication authentication) {
+    long count;
+    if (authentication.getPrincipal() instanceof CustomUserDetails userDetails) {
+      count = notificationService.countUnreadForUser(userDetails.getUser().getId());
+    } else {
+      count = notificationService.countUnreadForEmail(authentication.getName());
+    }
+    return Map.of("unreadCount", count);
   }
 
   @GetMapping("/api/notifications")

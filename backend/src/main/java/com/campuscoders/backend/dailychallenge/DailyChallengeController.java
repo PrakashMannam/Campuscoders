@@ -9,8 +9,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.campuscoders.backend.dailychallenge.dto.DailyChallengeResponse;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 @RestController
 @RequestMapping("/api/daily-challenge")
+@Tag(name = "Daily Challenge", description = "Today's coding challenge and history")
 public class DailyChallengeController {
 
   private final DailyChallengeService dailyChallengeService;

@@ -64,13 +64,21 @@ public class AdminUserService {
   }
 
   // Updates user role (STUDENT <-> ADMIN).
+  // Self-Demotion Guard: Prevents an admin from accidentally removing their own ADMIN role.
   @Transactional
-  public AdminUserResponse updateUserRole(Long userId, Role newRole) {
+  public AdminUserResponse updateUserRole(Long userId, Role newRole, String currentAdminEmail) {
     if (newRole == null) {
       throw new CustomException("User role must not be null", HttpStatus.BAD_REQUEST);
     }
 
     User user = findUserById(userId);
+
+    if (user.getEmail() != null
+        && user.getEmail().equalsIgnoreCase(currentAdminEmail)
+        && newRole != Role.ADMIN) {
+      throw new CustomException("Administrators cannot remove their own ADMIN role", HttpStatus.BAD_REQUEST);
+    }
+
     user.setRole(newRole);
     return toAdminUserResponse(userRepository.save(user));
   }

@@ -5,11 +5,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -30,6 +31,7 @@ public class LeetCodeCalendarService {
 
   private static final Logger log = LoggerFactory.getLogger(LeetCodeCalendarService.class);
   private static final Duration CACHE_TTL = Duration.ofMinutes(15);
+  private static final int MAX_CACHE_SIZE = 1000;
   private static final Set<String> RESERVED = Set.of(
       "u", "contest", "problemset", "problems", "profile", "discuss", "explore",
       "interview", "accounts", "login", "signup", "premium", "store", "playground",
@@ -64,7 +66,13 @@ public class LeetCodeCalendarService {
 
   private final RestClient restClient;
   private final ObjectMapper objectMapper;
-  private final ConcurrentHashMap<String, CacheEntry> cache = new ConcurrentHashMap<>();
+  private final Map<String, CacheEntry> cache = Collections.synchronizedMap(
+      new LinkedHashMap<>(128, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
+          return size() > MAX_CACHE_SIZE;
+        }
+      });
 
   public LeetCodeCalendarService(ObjectMapper objectMapper) {
     SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
@@ -87,8 +95,11 @@ public class LeetCodeCalendarService {
     int calendarYear = year != null ? year : LocalDate.now(ZoneOffset.UTC).getYear();
     String cacheKey = parsed.host() + ":" + parsed.username().toLowerCase() + ":" + calendarYear;
     CacheEntry cached = cache.get(cacheKey);
-    if (cached != null && cached.expiresAt().isAfter(Instant.now())) {
-      return cached.response();
+    if (cached != null) {
+      if (cached.expiresAt().isAfter(Instant.now())) {
+        return cached.response();
+      }
+      cache.remove(cacheKey);
     }
 
     try {
