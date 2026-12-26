@@ -26,6 +26,17 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
     out-of-order: false
+  ai:
+    # Opt-in in prod so Render Free (512MB) doesn't initialize GenAI clients when
+    # GEMINI_API_KEY is unset. Set AI_CHAT_PROVIDER=google-genai to enable chat.
+    model:
+      chat: ${AI_CHAT_PROVIDER:none}
+      embedding:
+        text: ${AI_EMBEDDING_PROVIDER:none}
+  autoconfigure:
+    exclude:
+      # GoogleGenAiEmbeddingConnectionAutoConfiguration has no @ConditionalOnProperty in Spring AI 1.1.1.
+      - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
 
 server:
   # Respect X-Forwarded-* headers behind Render/Nginx/ALB TLS proxies.

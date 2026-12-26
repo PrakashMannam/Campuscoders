@@ -13,7 +13,8 @@ spring:
   ai:
     model:
       chat: none
-      embedding: none
+      embedding:
+        text: none
   autoconfigure:
     exclude:
       - org.springframework.ai.model.google.genai.autoconfigure.chat.GoogleGenAiChatAutoConfiguration
