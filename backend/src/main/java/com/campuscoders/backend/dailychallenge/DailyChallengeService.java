@@ -19,43 +19,43 @@ import com.campuscoders.backend.dailychallenge.repository.DailyChallengeReposito
 import com.campuscoders.backend.exception.CustomException;
 import com.campuscoders.backend.notification.NotificationService;
 import com.campuscoders.backend.notification.NotificationType;
-import com.campuscoders.backend.user.User;
-import com.campuscoders.backend.user.repository.UserRepository;
 
 @Service
 public class DailyChallengeService {
 
   private final CodingProblemRepository codingProblemRepository;
   private final DailyChallengeRepository dailyChallengeRepository;
-  private final UserRepository userRepository;
   private final NotificationService notificationService;
 
   public DailyChallengeService(
       CodingProblemRepository codingProblemRepository,
       DailyChallengeRepository dailyChallengeRepository,
-      UserRepository userRepository,
       NotificationService notificationService) {
     this.codingProblemRepository = codingProblemRepository;
     this.dailyChallengeRepository = dailyChallengeRepository;
-    this.userRepository = userRepository;
     this.notificationService = notificationService;
   }
 
   @Transactional(readOnly = true)
   public DailyChallengeResponse getTodayChallenge(String userEmail) {
-    getUserByEmail(userEmail);
+    // Caller is already authenticated and verified by JwtAuthenticationFilter — no redundant users lookup needed.
+    DailyChallengeResponse today = findTodayChallengeOrNull();
+    if (today == null) {
+      throw new CustomException("No active daily challenge found for today", HttpStatus.NOT_FOUND);
+    }
+    return today;
+  }
+
+  @Transactional(readOnly = true)
+  public DailyChallengeResponse findTodayChallengeOrNull() {
     LocalDate today = LocalDate.now(ZoneOffset.UTC);
-
-    DailyChallenge challenge = dailyChallengeRepository.findByChallengeDateAndActiveTrue(today)
-        .orElseThrow(() -> new CustomException("No active daily challenge found for today", HttpStatus.NOT_FOUND));
-
-    return toDailyChallengeResponse(challenge);
+    return dailyChallengeRepository.findByChallengeDateAndActiveTrue(today)
+        .map(this::toDailyChallengeResponse)
+        .orElse(null);
   }
 
   @Transactional(readOnly = true)
   public List<DailyChallengeResponse> getChallengeHistory(String userEmail) {
-    getUserByEmail(userEmail);
-
     return dailyChallengeRepository.findByActiveTrueOrderByChallengeDateDesc().stream()
         .map(this::toDailyChallengeResponse)
         .toList();
@@ -204,11 +204,6 @@ public class DailyChallengeService {
 
     challenge.setActive(true);
     return toDailyChallengeResponse(dailyChallengeRepository.save(challenge));
-  }
-
-  private User getUserByEmail(String email) {
-    return userRepository.findByEmail(email)
-        .orElseThrow(() -> new CustomException("User not found", HttpStatus.NOT_FOUND));
   }
 
   private CodingProblemResponse toCodingProblemResponse(CodingProblem problem) {

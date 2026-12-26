@@ -105,6 +105,11 @@ public class NotificationService {
     return notificationRepository.countByRecipientIdAndReadStatusFalse(userId);
   }
 
+  @Transactional(readOnly = true)
+  public long countUnreadForEmail(String email) {
+    return countUnreadForUser(findUserByEmail(email).getId());
+  }
+
   private User findUserByEmail(String email) {
     return userRepository.findByEmail(email)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));

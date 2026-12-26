@@ -18,6 +18,11 @@ public class CustomUserDetails implements UserDetails {
     this.user = user;
   }
 
+  // Exposes the already-loaded User entity so controllers/services can avoid re-querying users by email.
+  public User getUser() {
+    return user;
+  }
+
   // Spring Security role naming convention: Maps domain Enum Role (e.g. STUDENT -> ROLE_STUDENT) for @PreAuthorize checks.
   @Override
   public Collection<? extends GrantedAuthority> getAuthorities() {

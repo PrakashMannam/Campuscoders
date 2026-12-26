@@ -32,20 +32,12 @@ public class DashboardService {
   public DashboardSummaryResponse getDashboardSummary(String userEmail) {
     User user = userRepository.findByEmail(userEmail)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    return getDashboardSummary(user);
+  }
 
-
-
-    DailyChallengeResponse todayChallenge = null;
-    try {
-      todayChallenge = dailyChallengeService.getTodayChallenge(userEmail);
-    } catch (Exception e) {
-      // If no daily challenge is created for today, return null without failing the
-      // entire summary call
-    }
-
+  public DashboardSummaryResponse getDashboardSummary(User user) {
+    DailyChallengeResponse todayChallenge = dailyChallengeService.findTodayChallengeOrNull();
     long unreadCount = notificationService.countUnreadForUser(user.getId());
-
-
 
     return new DashboardSummaryResponse(
         user.getId(),
